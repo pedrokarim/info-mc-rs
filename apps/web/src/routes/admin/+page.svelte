@@ -14,8 +14,19 @@
     admin_count: number;
   }
 
+  /** Visites arrivées avec ?ref=, cumulées sur la période. */
+  interface ReferralTotal {
+    ref: string;
+    visits: number;
+    last_day: string;
+  }
+
+  const REFERRAL_DAYS = 30;
+
   let metrics = $state<Metrics | null>(null);
   let error = $state('');
+  let referrals = $state<ReferralTotal[] | null>(null);
+  let referralError = $state('');
 
   onMount(() => {
     const sess = $adminSession;
@@ -27,7 +38,20 @@
       })
       .then(d => { metrics = d; })
       .catch(() => { error = 'Impossible de charger les métriques'; });
+
+    adminFetch(`/api/v1/admin/analytics/referrals?days=${REFERRAL_DAYS}`, sess.token)
+      .then(r => {
+        if (!r.ok) throw new Error('Erreur serveur');
+        return r.json();
+      })
+      .then(d => { referrals = d; })
+      .catch(() => { referralError = 'Impossible de charger les provenances'; });
   });
+
+  function fmtDay(day: string): string {
+    const [y, m, d] = day.split('-');
+    return `${d}/${m}/${y}`;
+  }
 
   function fmt(n: number): string {
     return n.toLocaleString('fr-FR');
@@ -83,6 +107,25 @@
   {:else if !error}
     <p class="loading">Chargement...</p>
   {/if}
+
+  <h3>Visites par provenance, {REFERRAL_DAYS} derniers jours</h3>
+  {#if referralError}
+    <div class="admin-error">{referralError}</div>
+  {:else if referrals === null}
+    <p class="loading">Chargement...</p>
+  {:else if referrals.length === 0}
+    <p class="empty">Aucune page ouverte avec un paramètre ?ref= sur cette période.</p>
+  {:else}
+    <ul class="referrals">
+      {#each referrals as r (r.ref)}
+        <li>
+          <span class="referral-name">{r.ref}</span>
+          <span class="referral-last">dernière le {fmtDay(r.last_day)}</span>
+          <span class="referral-count">{fmt(r.visits)}</span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </div>
 
 <style>
@@ -126,7 +169,40 @@
     letter-spacing: 0.05em;
   }
 
+  .empty { color: #8b949e; font-size: 0.85rem; margin: 0; }
+
+  .referrals {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+  }
+  .referrals li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    gap: 0.8rem;
+    padding: 0.6rem 1rem;
+  }
+  .referrals li + li { border-top: 1px solid #21262d; }
+  .referral-name { min-width: 0; overflow-wrap: anywhere; color: #e6edf3; font-size: 0.9rem; }
+  .referral-last { color: #8b949e; font-size: 0.75rem; white-space: nowrap; }
+  .referral-count {
+    font-family: 'Teko', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #58a6ff;
+    line-height: 1;
+    text-align: right;
+  }
+
   @media (max-width: 600px) {
+    .referrals li { grid-template-columns: minmax(0, 1fr) auto; }
+    .referral-last { grid-column: 1; grid-row: 2; }
+    .referral-count { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
   }
 </style>

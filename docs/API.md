@@ -277,6 +277,19 @@ Réponse 429 :
 
 ---
 
+## Provenance des visites (`?ref=`)
+
+Une page du site ouverte avec `?ref=<provenance>` (par exemple
+`https://mcinfo.ascencia.re/player/Notch?ref=ascencia-discord`) compte une visite pour cette
+provenance, par jour. La valeur garde seulement minuscules, chiffres, `-`, `_` et `.`, sur
+64 caractères au plus ; les robots d'aperçu de liens (Discordbot et autres) ne comptent pas.
+
+Le serveur web signale la visite à la route interne `POST /api/v1/internal/ref-visit`, que
+son proxy public refuse. Le back-office affiche les totaux sur 30 jours, lus par
+`GET /api/v1/admin/analytics/referrals?days=30`.
+
+---
+
 ## Cache
 
 | Donnee | TTL | Justification |

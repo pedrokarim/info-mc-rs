@@ -6,6 +6,7 @@ pub mod health;
 pub mod likes;
 pub mod player;
 pub mod popular;
+pub mod referrals;
 pub mod render;
 pub mod render3d;
 pub mod server;

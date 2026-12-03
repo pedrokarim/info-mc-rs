@@ -190,6 +190,12 @@ pub async fn rate_limit_middleware(
         return next.run(request).await;
     }
 
+    // Appels internes du serveur web : ils viennent tous de son IP Docker et ne doivent
+    // pas entamer la limite des visiteurs. Le proxy public de SvelteKit refuse ce chemin.
+    if path.starts_with("/api/v1/internal/") {
+        return next.run(request).await;
+    }
+
     let client_ip = real_ip(request.headers(), addr.ip());
 
     // Skip rate limiting for loopback IPs (trusted SSR calls from SvelteKit)

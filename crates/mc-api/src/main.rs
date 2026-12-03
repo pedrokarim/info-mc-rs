@@ -116,6 +116,10 @@ async fn main() {
             "/api/v1/admin/analytics/top",
             get(routes::admin::analytics::top),
         )
+        .route(
+            "/api/v1/admin/analytics/referrals",
+            get(routes::referrals::admin_referrals),
+        )
         // Export CSV
         .route(
             "/api/v1/admin/export/players",
@@ -149,6 +153,11 @@ async fn main() {
         .route(
             "/api/v1/cape/{source}/{identifier}",
             get(routes::cape_proxy::proxy_cape),
+        )
+        // Visites ?ref=, signalées par le serveur web (chemin refusé par son proxy public)
+        .route(
+            "/api/v1/internal/ref-visit",
+            post(routes::referrals::record_ref_visit),
         )
         // Popular & Recent
         .route(

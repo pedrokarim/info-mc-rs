@@ -207,6 +207,11 @@ impl AppState {
                 .await
                 .expect("failed to migrate the admin audit identity column");
         }
+
+        crate::routes::referrals::create_table(&db)
+            .await
+            .expect("failed to create referral_visits table");
+
         sqlx::query("ALTER TABLE servers ADD COLUMN motd_html TEXT")
             .execute(&db)
             .await
