@@ -139,6 +139,10 @@ async fn main() {
         .route("/api/docs", get(routes::docs::api_docs))
         .route("/api/v1/server/{address}", get(routes::server::get_server))
         .route(
+            "/api/v1/server/{address}/card.png",
+            get(routes::server::get_server_card),
+        )
+        .route(
             "/api/v1/player/{identifier}",
             get(routes::player::get_player),
         )

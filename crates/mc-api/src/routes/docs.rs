@@ -84,6 +84,22 @@ pub async fn api_docs() -> Json<Value> {
                     }
                 }
             },
+            "/api/v1/server/{address}/card.png": {
+                "get": {
+                    "summary": "Image d'un serveur Minecraft",
+                    "description": "Le serveur tel qu'il apparaît dans la liste multijoueur du jeu : icône, adresse, MOTD en couleurs sur deux lignes, joueurs et barres de latence. Même cache que le snapshot (60 s).",
+                    "operationId": "getServerCard",
+                    "parameters": [
+                        { "name": "address", "in": "path", "required": true, "schema": { "type": "string" } },
+                        { "name": "type", "in": "query", "required": false, "schema": { "type": "string", "enum": ["auto", "java", "bedrock"], "default": "auto" } },
+                        { "name": "scale", "in": "query", "required": false, "description": "Échelle de l'interface du jeu, de 1 à 4 (2 : 620 × 72)", "schema": { "type": "integer", "minimum": 1, "maximum": 4, "default": 2 } }
+                    ],
+                    "responses": {
+                        "200": { "description": "Image PNG", "content": { "image/png": {} } },
+                        "422": { "description": "Adresse invalide ou DNS introuvable" }
+                    }
+                }
+            },
             "/api/v1/player/{identifier}": {
                 "get": {
                     "summary": "Profil joueur Minecraft",

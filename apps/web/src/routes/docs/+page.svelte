@@ -31,6 +31,18 @@
   "latency_ms": 42
 }`,
         },
+        {
+          method: 'GET',
+          path: '/api/v1/server/{address}/card.png',
+          description: 'Le serveur en image, comme dans la liste multijoueur du jeu : icône, MOTD en couleurs, joueurs et latence.',
+          params: [
+            { name: 'address', in: 'path', desc: 'Adresse du serveur (ex: play.hypixel.net)' },
+            { name: 'type', in: 'query', desc: '"auto" | "java" | "bedrock" (défaut : auto)' },
+            { name: 'scale', in: 'query', desc: 'Échelle de 1 à 4 (défaut : 2, soit 620 × 72)' },
+          ],
+          example: '/api/v1/server/play.hypixel.net/card.png?scale=2',
+          response: 'image/png',
+        },
       ],
     },
     {

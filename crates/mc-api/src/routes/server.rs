@@ -31,6 +31,9 @@ pub struct ServerResponse {
     pub players: Option<PlayersInfo>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub motd: Option<mc_motd::MotdRendered>,
+    /// MOTD tel que reçu (chaîne ou composant JSON), pour le rendu en image.
+    #[serde(skip)]
+    pub motd_source: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub favicon: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -76,7 +79,80 @@ pub async fn get_server(
     Path(address): Path<String>,
     Query(query): Query<ServerQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
-    // Validate address (basic check)
+    let response = lookup_server(&state, &address, &query.r#type).await?;
+    Ok((
+        [(header::CACHE_CONTROL, "public, max-age=60")],
+        Json(response),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct CardQuery {
+    #[serde(default = "default_type")]
+    pub r#type: String,
+    /// Échelle de l'interface du jeu, de 1 à 4 (2 par défaut : 620 × 72).
+    pub scale: Option<u32>,
+}
+
+/// Le serveur en image, comme dans la liste multijoueur du jeu.
+pub async fn get_server_card(
+    State(state): State<SharedState>,
+    Path(address): Path<String>,
+    Query(query): Query<CardQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let response = lookup_server(&state, &address, &query.r#type).await?;
+    let scale = query.scale.unwrap_or(2);
+    let card = OwnedCard {
+        name: address.trim().to_string(),
+        motd: response.motd_source,
+        favicon: response.favicon,
+        players: response.players.map(|p| (p.online, p.max)),
+        latency_ms: response.latency_ms,
+        online: response.online,
+    };
+    // Le tramage prend quelques millisecondes de calcul : hors des fils de tokio.
+    let png =
+        tokio::task::spawn_blocking(move || mc_server_card::render_png(&card.as_card(), scale))
+            .await
+            .map_err(|e| ApiError::InternalError(e.to_string()))?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "image/png"),
+            (header::CACHE_CONTROL, "public, max-age=60"),
+        ],
+        png,
+    ))
+}
+
+/// Données de l'image, possédées pour passer sur le fil de calcul.
+struct OwnedCard {
+    name: String,
+    motd: Option<serde_json::Value>,
+    favicon: Option<String>,
+    players: Option<(i32, i32)>,
+    latency_ms: Option<u64>,
+    online: bool,
+}
+
+impl OwnedCard {
+    fn as_card(&self) -> mc_server_card::ServerCard<'_> {
+        mc_server_card::ServerCard {
+            name: &self.name,
+            motd: self.motd.as_ref(),
+            favicon: self.favicon.as_deref(),
+            players: self.players,
+            latency_ms: self.latency_ms,
+            online: self.online,
+        }
+    }
+}
+
+/// Interroge un serveur (ou reprend la réponse en cache) et l'enregistre dans l'index.
+async fn lookup_server(
+    state: &SharedState,
+    address: &str,
+    edition: &str,
+) -> Result<ServerResponse, ApiError> {
     let address = address.trim().to_string();
     if address.is_empty() || address.len() > 253 {
         return Err(ApiError::InvalidAddress(
@@ -84,18 +160,11 @@ pub async fn get_server(
         ));
     }
 
-    // Cache key includes the query type
-    let cache_key = format!("{}:{}", address, query.r#type);
-
-    // Check cache
+    let cache_key = format!("{address}:{edition}");
     if let Some(cached) = state.server_cache.get(&cache_key).await {
-        return Ok((
-            [(header::CACHE_CONTROL, "public, max-age=60")],
-            Json((*cached).clone()),
-        ));
+        return Ok((*cached).clone());
     }
 
-    // Resolve DNS
     let resolved = mc_protocol::resolve_address(&address).await?;
 
     let now = chrono::Utc::now().to_rfc3339();
@@ -106,27 +175,24 @@ pub async fn get_server(
         srv_record: resolved.srv_found,
     };
 
-    let response = match query.r#type.as_str() {
+    let response = match edition {
         "bedrock" => ping_bedrock(&resolved, address_info, &now).await,
         "java" => ping_java(&resolved, address_info, &now).await,
         _ => {
-            // Auto-detect: try Java first, then Bedrock
-            let java_result = ping_java(&resolved, address_info.clone(), &now).await;
-            if java_result.online {
+            // Java et Bedrock en même temps, Java prioritaire : un serveur hors ligne
+            // attendait les deux délais l'un après l'autre (10 s).
+            let (java_result, bedrock) = tokio::join!(
+                ping_java(&resolved, address_info.clone(), &now),
+                ping_bedrock(&resolved, address_info, &now),
+            );
+            if java_result.online || !bedrock.online {
                 java_result
             } else {
-                // Try Bedrock on default port
-                let bedrock = ping_bedrock(&resolved, address_info, &now).await;
-                if bedrock.online {
-                    bedrock
-                } else {
-                    java_result // Return Java result (with offline status)
-                }
+                bedrock
             }
         }
     };
 
-    // Persist online servers to the index and get popularity stats
     let response = if response.online {
         let popularity = persist_server(&state.db, &response).await;
         ServerResponse {
@@ -137,13 +203,8 @@ pub async fn get_server(
         response
     };
 
-    // Cache the response
     state.server_cache.insert(cache_key, response.clone()).await;
-
-    Ok((
-        [(header::CACHE_CONTROL, "public, max-age=60")],
-        Json(response),
-    ))
+    Ok(response)
 }
 
 async fn ping_java(
@@ -166,6 +227,7 @@ async fn ping_java(
             version: None,
             players: None,
             motd: None,
+            motd_source: None,
             favicon: None,
             latency_ms: None,
             edition: "java".to_string(),
@@ -205,27 +267,13 @@ async fn ping_bedrock(
                 max: bedrock.players_max as i32,
                 sample: Vec::new(),
             }),
+            // Les deux lignes Bedrock passent par mc-motd, qui échappe le HTML : le MOTD
+            // d'un serveur ne doit jamais arriver tel quel dans la page.
             motd: Some(mc_motd::MotdRendered {
                 raw: bedrock.motd_line1.clone(),
-                clean: format!(
-                    "{}{}",
-                    bedrock.motd_line1,
-                    bedrock
-                        .motd_line2
-                        .as_deref()
-                        .map(|l| format!("\n{l}"))
-                        .unwrap_or_default()
-                ),
-                html: format!(
-                    "{}{}",
-                    bedrock.motd_line1,
-                    bedrock
-                        .motd_line2
-                        .as_deref()
-                        .map(|l| format!("<br>{l}"))
-                        .unwrap_or_default()
-                ),
+                ..mc_motd::render_motd(&bedrock_motd_value(&bedrock))
             }),
+            motd_source: Some(bedrock_motd_value(&bedrock)),
             favicon: None,
             latency_ms: Some(bedrock.latency_ms),
             edition: "bedrock".to_string(),
@@ -242,6 +290,7 @@ async fn ping_bedrock(
             version: None,
             players: None,
             motd: None,
+            motd_source: None,
             favicon: None,
             latency_ms: None,
             edition: "bedrock".to_string(),
@@ -281,6 +330,7 @@ fn build_java_response(slp: SlpResponse, address_info: AddressInfo, now: &str) -
                 .collect(),
         }),
         motd: Some(motd),
+        motd_source: Some(motd_value),
         favicon: slp.favicon,
         latency_ms: Some(slp.latency_ms),
         edition: "java".to_string(),
@@ -288,6 +338,16 @@ fn build_java_response(slp: SlpResponse, address_info: AddressInfo, now: &str) -
         retrieved_at: now.to_string(),
         popularity: None,
     }
+}
+
+/// Les deux lignes d'un MOTD Bedrock en une chaîne à codes `§`.
+fn bedrock_motd_value(bedrock: &mc_protocol::BedrockResponse) -> serde_json::Value {
+    let mut text = bedrock.motd_line1.clone();
+    if let Some(line2) = bedrock.motd_line2.as_deref() {
+        text.push_str("\n§r");
+        text.push_str(line2);
+    }
+    serde_json::Value::String(text)
 }
 
 fn format_error(e: &mc_protocol::McProtocolError) -> String {

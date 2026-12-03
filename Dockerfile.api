@@ -12,9 +12,10 @@ COPY crates/mc-motd/Cargo.toml crates/mc-motd/
 COPY crates/mc-mojang/Cargo.toml crates/mc-mojang/
 COPY crates/mc-skin/Cargo.toml crates/mc-skin/
 COPY crates/mc-render3d/Cargo.toml crates/mc-render3d/
+COPY crates/mc-server-card/Cargo.toml crates/mc-server-card/
 
 # Create dummy source files for dependency caching
-RUN for crate in mc-api mc-protocol mc-cache mc-motd mc-mojang mc-skin mc-render3d; do \
+RUN for crate in mc-api mc-protocol mc-cache mc-motd mc-mojang mc-skin mc-render3d mc-server-card; do \
       mkdir -p crates/$crate/src && echo "" > crates/$crate/src/lib.rs; \
     done && \
     echo 'fn main() {}' > crates/mc-api/src/main.rs
