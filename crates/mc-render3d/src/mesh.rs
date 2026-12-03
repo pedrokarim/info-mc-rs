@@ -369,6 +369,9 @@ pub enum BackEquipment {
     None,
 }
 
+/// Inclinaison de la cape au repos, celle de skinview3d.
+const CAPE_TILT_DEG: f32 = 10.8;
+
 /// Build a cape mesh using the cape texture.
 /// Returns a single Part positioned at the back of the body with a slight tilt.
 pub fn build_cape(cape_tw: f32, cape_th: f32) -> Vec<Part> {
@@ -387,11 +390,13 @@ pub fn build_cape(cape_tw: f32, cape_th: f32) -> Vec<Part> {
 
     let (v, i) = build_box(10.0, 16.0, 1.0, &cape_uv, cape_tw, cape_th);
 
-    // Transform: translate mesh so pivot is at top edge, then position at back of body
-    // Mesh offset: (0, -8, 0.5) then group at (0, 8, -2) rotated Y=π and tilt X=18°
+    // Même placement que skinview3d : pivot au haut du dos (0, 8, -2), cape tournée vers
+    // l'arrière puis inclinée de 10,8° autour de X. L'inclinaison s'applique après le
+    // demi-tour : dans l'autre ordre, le bas de la cape partait vers l'avant, dans le corps
+    // (vue de dos, il n'en restait qu'une lame rouge ; vue de face, elle sortait entre les jambes).
     let t = Mat4::from_translation(Vec3::new(0.0, 8.0, -2.0))
+        * Mat4::from_rotation_x(CAPE_TILT_DEG.to_radians())
         * Mat4::from_rotation_y(std::f32::consts::PI)
-        * Mat4::from_rotation_x(18f32.to_radians())
         * Mat4::from_translation(Vec3::new(0.0, -8.0, 0.5));
 
     vec![Part {
@@ -409,11 +414,11 @@ pub fn build_elytra(cape_tw: f32, cape_th: f32) -> Vec<Part> {
 
     // Elytra UVs from skinview3d: setCapeUVs(22, 0, 10, 20, 2)
     let elytra_uv: [[f32; 4]; 6] = [
-        [(22.0 + 10.0) * cs, 2.0 * cs, 2.0 * cs, 20.0 * cs], // +x right side
-        [22.0 * cs, 2.0 * cs, 2.0 * cs, 20.0 * cs],          // -x left side
-        [(22.0 + 2.0) * cs, 0.0, 10.0 * cs, 2.0 * cs],       // +y top
-        [(22.0 + 2.0 + 10.0) * cs, 0.0, 10.0 * cs, 2.0 * cs], // -y bottom
-        [(22.0 + 2.0) * cs, 2.0 * cs, 10.0 * cs, 20.0 * cs], // +z front (outer)
+        [(22.0 + 2.0 + 10.0) * cs, 2.0 * cs, 2.0 * cs, 20.0 * cs], // +x right side
+        [22.0 * cs, 2.0 * cs, 2.0 * cs, 20.0 * cs],                // -x left side
+        [(22.0 + 2.0) * cs, 0.0, 10.0 * cs, 2.0 * cs],             // +y top
+        [(22.0 + 2.0 + 10.0) * cs, 0.0, 10.0 * cs, 2.0 * cs],      // -y bottom
+        [(22.0 + 2.0) * cs, 2.0 * cs, 10.0 * cs, 20.0 * cs],       // +z front (outer)
         [
             (22.0 + 2.0 + 10.0 + 2.0) * cs,
             2.0 * cs,
@@ -425,7 +430,8 @@ pub fn build_elytra(cape_tw: f32, cape_th: f32) -> Vec<Part> {
     let (v_left, i_left) = build_box(12.0, 22.0, 4.0, &elytra_uv, cape_tw, cape_th);
     let (v_right_raw, i_right) = build_box(12.0, 22.0, 4.0, &elytra_uv, cape_tw, cape_th);
 
-    // Mirror right wing on X axis (negate X positions and X normals)
+    // Aile droite : l'aile gauche en miroir sur X. Le miroir inverse le sens des triangles,
+    // qu'il faut retourner, sinon le tri des faces arrière cache l'extérieur de l'aile.
     let v_right: Vec<Vertex> = v_right_raw
         .into_iter()
         .map(|mut v| {
@@ -434,18 +440,24 @@ pub fn build_elytra(cape_tw: f32, cape_th: f32) -> Vec<Part> {
             v
         })
         .collect();
+    let i_right: Vec<u16> = i_right
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .flat_map(|t| [t[0], t[2], t[1]])
+        .collect();
 
-    // Left wing: parent at (0,8,0), wing pivot at (5,0,0) rot (0.2618, 0.01, 0.1), mesh at (-5,-10,0)
-    let left_t = Mat4::from_translation(Vec3::new(0.0, 8.0, 0.0))
+    // Placement de skinview3d : groupe en (0, 8, -2), pivot de l'aile en (±5, 0, 0),
+    // rotation (15°, ±0,01, ±15°), maillage décalé de (∓5, -10, -1).
+    let group = Mat4::from_translation(Vec3::new(0.0, 8.0, -2.0));
+    let left_t = group
         * Mat4::from_translation(Vec3::new(5.0, 0.0, 0.0))
-        * Mat4::from_euler(glam::EulerRot::XYZ, 0.2618, 0.01, 0.1)
-        * Mat4::from_translation(Vec3::new(-5.0, -10.0, 0.0));
-
-    // Right wing: parent at (0,8,0), wing pivot at (-5,0,0) rot (0.2618, -0.01, -0.1), mesh at (5,-10,0)
-    let right_t = Mat4::from_translation(Vec3::new(0.0, 8.0, 0.0))
+        * Mat4::from_euler(glam::EulerRot::XYZ, 0.2618, 0.01, 0.2618)
+        * Mat4::from_translation(Vec3::new(-5.0, -10.0, -1.0));
+    let right_t = group
         * Mat4::from_translation(Vec3::new(-5.0, 0.0, 0.0))
-        * Mat4::from_euler(glam::EulerRot::XYZ, 0.2618, -0.01, -0.1)
-        * Mat4::from_translation(Vec3::new(5.0, -10.0, 0.0));
+        * Mat4::from_euler(glam::EulerRot::XYZ, 0.2618, -0.01, -0.2618)
+        * Mat4::from_translation(Vec3::new(5.0, -10.0, -1.0));
 
     vec![
         Part {
@@ -580,6 +592,42 @@ mod tests {
         assert!(parts[3].transform.col(3).x > 0.0);
         assert!(parts[4].transform.col(3).x < 0.0);
         assert!(parts[5].transform.col(3).x > 0.0);
+    }
+
+    #[test]
+    fn cape_hangs_behind_the_back() {
+        let cape = &build_cape(64.0, 32.0)[0];
+        // Bas de la cape, au milieu : derrière le dos (z < -2), jamais dans le corps.
+        let bottom = cape.transform.transform_point3(Vec3::new(0.0, -8.0, 0.0));
+        assert!(bottom.z < -2.0, "bas de la cape en z = {}", bottom.z);
+        // Haut de la cape collé au haut du dos.
+        let top = cape.transform.transform_point3(Vec3::new(0.0, 8.0, -0.5));
+        assert!(
+            (top.y - 8.0).abs() < 1e-3 && (top.z + 2.0).abs() < 1e-3,
+            "{top:?}"
+        );
+    }
+
+    #[test]
+    fn elytra_wings_sit_behind_the_back_and_mirror_each_other() {
+        let wings = build_elytra(64.0, 32.0);
+        let center = |p: &Part| p.transform.transform_point3(Vec3::ZERO);
+        let (l, r) = (center(&wings[0]), center(&wings[1]));
+        assert!(l.z < -2.0 && r.z < -2.0, "{l:?} {r:?}");
+        assert!((l.x + r.x).abs() < 1e-3 && l.x > 0.0);
+        // Les deux ailes gardent des triangles dans le même sens une fois placées.
+        let area = |p: &Part| {
+            let t = &p.indices[0..3];
+            let v = |k: usize| {
+                p.transform
+                    .transform_point3(Vec3::from_array(p.vertices[t[k] as usize].pos))
+            };
+            (v(1) - v(0)).cross(v(2) - v(0)).dot(
+                p.transform
+                    .transform_vector3(Vec3::from_array(p.vertices[t[0] as usize].normal)),
+            )
+        };
+        assert!(area(&wings[0]) > 0.0 && area(&wings[1]) > 0.0);
     }
 
     #[test]
