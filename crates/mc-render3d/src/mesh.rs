@@ -1,7 +1,8 @@
 //! Minecraft skin mesh builder.
 //!
 //! Generates vertex/index buffers for each body part with correct UV mapping.
-//! UV coordinates are derived from pixel positions in the 64×64 (or 64×32) skin texture.
+//! UV coordinates are derived from pixel positions in the 64×64 skin texture
+//! (les skins 64×32 sont converties avant le rendu par `mc_skin::normalize_skin`).
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec2, Vec3};
@@ -171,6 +172,25 @@ pub fn build_box(
     (vertices, indices)
 }
 
+/// Rectangles UV des six faces d'une boîte, dans l'ordre de `build_box`
+/// (+x, -x, +y, -y, +z, -z), selon la disposition des skins Minecraft :
+/// pour une boîte d'origine (`u`, `v`), de largeur `w`, hauteur `h` et profondeur `d`,
+/// la ligne du haut porte le dessus puis le dessous, la ligne du bas le côté droit,
+/// l'avant, le côté gauche et l'arrière.
+///
+/// Le personnage regarde vers +z : son côté droit est en -x. Le dessous est retourné
+/// à la verticale, comme dans le jeu, pour que sa rangée `v + d` touche l'avant.
+pub fn box_uv(u: f32, v: f32, w: f32, h: f32, d: f32) -> [[f32; 4]; 6] {
+    [
+        [u + d + w, v + d, d, h],     // +x : côté gauche du personnage
+        [u, v + d, d, h],             // -x : côté droit du personnage
+        [u + d, v, w, d],             // +y : dessus
+        [u + d + w, v, w, -d],        // -y : dessous
+        [u + d, v + d, w, h],         // +z : avant
+        [u + d + d + w, v + d, w, h], // -z : arrière
+    ]
+}
+
 /// Build the full Minecraft character mesh (base + overlay layers).
 /// Returns a list of `Part` with their world transforms.
 /// Face order: +x, -x, +y, -y, +z, -z  (right, left, top, bottom, front, back)
@@ -184,105 +204,21 @@ pub fn build_character(slim: bool, has_overlay: bool, time: f32) -> Vec<Part> {
     let aw: f32 = if slim { 3.0 } else { 4.0 }; // arm width
     let arm_off: f32 = if slim { 5.5 } else { 6.0 };
 
-    // ── Base layer UV tables ──────────────────────────────────────────
-    let head_uv: [[f32; 4]; 6] = [
-        [16.0, 8.0, 8.0, 8.0],
-        [0.0, 8.0, 8.0, 8.0],
-        [8.0, 0.0, 8.0, 8.0],
-        [16.0, 7.0, 8.0, -8.0],
-        [8.0, 8.0, 8.0, 8.0],
-        [24.0, 8.0, 8.0, 8.0],
-    ];
-    let body_uv: [[f32; 4]; 6] = [
-        [28.0, 20.0, 4.0, 12.0],
-        [16.0, 20.0, 4.0, 12.0],
-        [20.0, 16.0, 8.0, 4.0],
-        [28.0, 19.0, 8.0, -4.0],
-        [20.0, 20.0, 8.0, 12.0],
-        [32.0, 20.0, 8.0, 12.0],
-    ];
-    let rarm_uv: [[f32; 4]; 6] = [
-        [44.0 + aw, 20.0, 4.0, 12.0],
-        [40.0, 20.0, 4.0, 12.0],
-        [44.0, 16.0, aw, 4.0],
-        [44.0 + aw, 19.0, aw, -4.0],
-        [44.0, 20.0, aw, 12.0],
-        [44.0 + aw + 4.0, 20.0, aw, 12.0],
-    ];
-    let larm_uv: [[f32; 4]; 6] = [
-        [36.0 + aw, 52.0, 4.0, 12.0],
-        [32.0, 52.0, 4.0, 12.0],
-        [36.0, 48.0, aw, 4.0],
-        [36.0 + aw, 51.0, aw, -4.0],
-        [36.0, 52.0, aw, 12.0],
-        [36.0 + aw + 4.0, 52.0, aw, 12.0],
-    ];
-    let rleg_uv: [[f32; 4]; 6] = [
-        [8.0, 20.0, 4.0, 12.0],
-        [0.0, 20.0, 4.0, 12.0],
-        [4.0, 16.0, 4.0, 4.0],
-        [8.0, 19.0, 4.0, -4.0],
-        [4.0, 20.0, 4.0, 12.0],
-        [12.0, 20.0, 4.0, 12.0],
-    ];
-    let lleg_uv: [[f32; 4]; 6] = [
-        [24.0, 52.0, 4.0, 12.0],
-        [16.0, 52.0, 4.0, 12.0],
-        [20.0, 48.0, 4.0, 4.0],
-        [24.0, 51.0, 4.0, -4.0],
-        [20.0, 52.0, 4.0, 12.0],
-        [28.0, 52.0, 4.0, 12.0],
-    ];
+    // ── UV des couches de base puis des couches superposées ──────────
+    // Origine (u, v) de chaque boîte dans la skin 64×64, dimensions (largeur, hauteur, profondeur).
+    let head_uv = box_uv(0.0, 0.0, 8.0, 8.0, 8.0);
+    let body_uv = box_uv(16.0, 16.0, 8.0, 12.0, 4.0);
+    let rarm_uv = box_uv(40.0, 16.0, aw, 12.0, 4.0);
+    let larm_uv = box_uv(32.0, 48.0, aw, 12.0, 4.0);
+    let rleg_uv = box_uv(0.0, 16.0, 4.0, 12.0, 4.0);
+    let lleg_uv = box_uv(16.0, 48.0, 4.0, 12.0, 4.0);
 
-    // ── Overlay layer UV tables ───────────────────────────────────────
-    let hat_uv: [[f32; 4]; 6] = [
-        [48.0, 8.0, 8.0, 8.0],
-        [32.0, 8.0, 8.0, 8.0],
-        [40.0, 0.0, 8.0, 8.0],
-        [48.0, 7.0, 8.0, -8.0],
-        [40.0, 8.0, 8.0, 8.0],
-        [56.0, 8.0, 8.0, 8.0],
-    ];
-    let jacket_uv: [[f32; 4]; 6] = [
-        [28.0, 36.0, 4.0, 12.0],
-        [16.0, 36.0, 4.0, 12.0],
-        [20.0, 32.0, 8.0, 4.0],
-        [28.0, 35.0, 8.0, -4.0],
-        [20.0, 36.0, 8.0, 12.0],
-        [32.0, 36.0, 8.0, 12.0],
-    ];
-    let rsleeve_uv: [[f32; 4]; 6] = [
-        [44.0 + aw, 36.0, 4.0, 12.0],
-        [40.0, 36.0, 4.0, 12.0],
-        [44.0, 32.0, aw, 4.0],
-        [44.0 + aw, 35.0, aw, -4.0],
-        [44.0, 36.0, aw, 12.0],
-        [44.0 + aw + 4.0, 36.0, aw, 12.0],
-    ];
-    let lsleeve_uv: [[f32; 4]; 6] = [
-        [52.0 + aw, 52.0, 4.0, 12.0],
-        [48.0, 52.0, 4.0, 12.0],
-        [52.0, 48.0, aw, 4.0],
-        [52.0 + aw, 51.0, aw, -4.0],
-        [52.0, 52.0, aw, 12.0],
-        [52.0 + aw + 4.0, 52.0, aw, 12.0],
-    ];
-    let rpant_uv: [[f32; 4]; 6] = [
-        [8.0, 36.0, 4.0, 12.0],
-        [0.0, 36.0, 4.0, 12.0],
-        [4.0, 32.0, 4.0, 4.0],
-        [8.0, 35.0, 4.0, -4.0],
-        [4.0, 36.0, 4.0, 12.0],
-        [12.0, 36.0, 4.0, 12.0],
-    ];
-    let lpant_uv: [[f32; 4]; 6] = [
-        [8.0, 52.0, 4.0, 12.0],
-        [0.0, 52.0, 4.0, 12.0],
-        [4.0, 48.0, 4.0, 4.0],
-        [8.0, 51.0, 4.0, -4.0],
-        [4.0, 52.0, 4.0, 12.0],
-        [12.0, 52.0, 4.0, 12.0],
-    ];
+    let hat_uv = box_uv(32.0, 0.0, 8.0, 8.0, 8.0);
+    let jacket_uv = box_uv(16.0, 32.0, 8.0, 12.0, 4.0);
+    let rsleeve_uv = box_uv(40.0, 32.0, aw, 12.0, 4.0);
+    let lsleeve_uv = box_uv(48.0, 48.0, aw, 12.0, 4.0);
+    let rpant_uv = box_uv(0.0, 32.0, 4.0, 12.0, 4.0);
+    let lpant_uv = box_uv(0.0, 48.0, 4.0, 12.0, 4.0);
 
     // Overlay boxes are 0.5 larger than base (0.25 per face, matches MC client)
     const OV: f32 = 0.5;
@@ -546,6 +482,105 @@ fn cape_scale(h: f32) -> f32 {
 mod tests {
     use super::*;
     use glam::Vec3;
+
+    /// UV (en pixels de la skin 64×64) du sommet `pos` sur la face de normale `normal`.
+    fn uv_px_at(part: &Part, pos: Vec3, normal: Vec3) -> (f32, f32) {
+        let v = part
+            .vertices
+            .iter()
+            .find(|v| {
+                Vec3::from_array(v.pos).distance(pos) < 1e-4
+                    && Vec3::from_array(v.normal).distance(normal) < 1e-4
+            })
+            .unwrap_or_else(|| panic!("no vertex at {pos:?} with normal {normal:?}"));
+        (v.uv[0] * 64.0, v.uv[1] * 64.0)
+    }
+
+    #[test]
+    fn box_uv_matches_the_skin_layout_of_the_head() {
+        assert_eq!(
+            box_uv(0.0, 0.0, 8.0, 8.0, 8.0),
+            [
+                [16.0, 8.0, 8.0, 8.0],  // côté gauche
+                [0.0, 8.0, 8.0, 8.0],   // côté droit
+                [8.0, 0.0, 8.0, 8.0],   // dessus
+                [16.0, 0.0, 8.0, -8.0], // dessous, retourné, rangées 0..8
+                [8.0, 8.0, 8.0, 8.0],   // visage
+                [24.0, 8.0, 8.0, 8.0],  // nuque
+            ]
+        );
+    }
+
+    #[test]
+    fn box_uv_matches_the_skin_layout_of_a_slim_arm() {
+        let uv = box_uv(40.0, 16.0, 3.0, 12.0, 4.0);
+        assert_eq!(uv[4], [44.0, 20.0, 3.0, 12.0]); // avant
+        assert_eq!(uv[0], [47.0, 20.0, 4.0, 12.0]); // côté gauche
+        assert_eq!(uv[5], [51.0, 20.0, 3.0, 12.0]); // arrière
+        assert_eq!(uv[3], [47.0, 16.0, 3.0, -4.0]); // dessous
+    }
+
+    #[test]
+    fn bottom_faces_stay_inside_their_texture_region() {
+        // Le dessous lisait une rangée trop bas (y = v + d - 1) : il débordait sur les côtés.
+        let head = &build_character(false, false, 0.0)[0];
+        for corner in [
+            Vec3::new(-4.0, -4.0, 4.0),
+            Vec3::new(4.0, -4.0, 4.0),
+            Vec3::new(4.0, -4.0, -4.0),
+            Vec3::new(-4.0, -4.0, -4.0),
+        ] {
+            let (u, v) = uv_px_at(head, corner, Vec3::NEG_Y);
+            assert!((16.0..=24.0).contains(&u), "u = {u}");
+            assert!((0.0..=8.0).contains(&v), "v = {v}");
+        }
+        // Le bord avant du dessous touche la rangée v + d, comme dans le jeu.
+        assert_eq!(
+            uv_px_at(head, Vec3::new(-4.0, -4.0, 4.0), Vec3::NEG_Y),
+            (16.0, 8.0)
+        );
+    }
+
+    #[test]
+    fn head_faces_share_their_edges_with_the_face() {
+        let head = &build_character(false, false, 0.0)[0];
+        // Coin avant haut, côté droit du personnage (-x) : visage, dessus et côté droit
+        // partagent le même point de la skin, (8, 8).
+        let corner = Vec3::new(-4.0, 4.0, 4.0);
+        assert_eq!(uv_px_at(head, corner, Vec3::Z), (8.0, 8.0));
+        assert_eq!(uv_px_at(head, corner, Vec3::Y), (8.0, 8.0));
+        assert_eq!(uv_px_at(head, corner, Vec3::NEG_X), (8.0, 8.0));
+        // Coin avant haut, côté gauche (+x) : (16, 8).
+        let corner = Vec3::new(4.0, 4.0, 4.0);
+        assert_eq!(uv_px_at(head, corner, Vec3::Z), (16.0, 8.0));
+        assert_eq!(uv_px_at(head, corner, Vec3::Y), (16.0, 8.0));
+        assert_eq!(uv_px_at(head, corner, Vec3::X), (16.0, 8.0));
+        // La nuque est sur la face -z, le visage sur la face +z.
+        let (u, _) = uv_px_at(head, Vec3::new(4.0, 4.0, -4.0), Vec3::NEG_Z);
+        assert_eq!(u, 24.0);
+    }
+
+    #[test]
+    fn limbs_use_their_own_texture_regions() {
+        let parts = build_character(false, false, 0.0);
+        // Ordre sans couche superposée : tête, corps, bras droit, bras gauche,
+        // jambe droite, jambe gauche. Coin haut avant, côté -x de chaque boîte.
+        let expected = [
+            (1, Vec3::new(-4.0, 6.0, 2.0), (20.0, 20.0)), // corps
+            (2, Vec3::new(-2.0, 6.0, 2.0), (44.0, 20.0)), // bras droit
+            (3, Vec3::new(-2.0, 6.0, 2.0), (36.0, 52.0)), // bras gauche
+            (4, Vec3::new(-2.0, 6.0, 2.0), (4.0, 20.0)),  // jambe droite
+            (5, Vec3::new(-2.0, 6.0, 2.0), (20.0, 52.0)), // jambe gauche
+        ];
+        for (index, corner, uv) in expected {
+            assert_eq!(uv_px_at(&parts[index], corner, Vec3::Z), uv, "part {index}");
+        }
+        // Le bras droit est du côté -x, le gauche du côté +x.
+        assert!(parts[2].transform.col(3).x < 0.0);
+        assert!(parts[3].transform.col(3).x > 0.0);
+        assert!(parts[4].transform.col(3).x < 0.0);
+        assert!(parts[5].transform.col(3).x > 0.0);
+    }
 
     #[test]
     fn test_build_box_vertex_count() {

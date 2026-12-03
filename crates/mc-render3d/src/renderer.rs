@@ -48,6 +48,11 @@ pub async fn render_skin_png(
     skin_rgba: &RgbaImage,
     params: &RenderParams,
 ) -> Result<Vec<u8>, RenderError> {
+    // Le maillage suppose une skin 64×64. Une skin 64×32 (Notch, jeb_) lue avec des UV
+    // 64×64 plaquait le visage sur une jambe et le dessus du crâne à la place du visage.
+    let skin_rgba = &mc_skin::normalize_skin(skin_rgba)
+        .map_err(|_| RenderError::InvalidSkinSize(skin_rgba.width(), skin_rgba.height()))?;
+
     // ── wgpu device ─────────────────────────────────────────────────
     let instance = wgpu::Instance::default();
     // Try hardware GPU first, fall back to software renderer (Docker/headless)
@@ -229,12 +234,7 @@ pub async fn render_skin_png(
     });
 
     // ── Matrices ─────────────────────────────────────────────────────
-    let aspect = w as f32 / h as f32;
-    let proj = Mat4::perspective_rh(38f32.to_radians(), aspect, 40.0, 80.0);
-    let view = Mat4::look_at_rh(Vec3::new(0.0, 0.0, 60.0), Vec3::ZERO, Vec3::Y);
-    // Character rotation (centered at origin, matching NameMC)
-    let rot = Mat4::from_euler(glam::EulerRot::XYZ, params.phi, params.theta, 0.0);
-    let model_base = rot;
+    let (proj, view, model_base) = camera_matrices(w, h, params.theta, params.phi);
 
     // ── Mesh ─────────────────────────────────────────────────────────
     // Check if skin has any transparency (if not, overlay regions contain garbage)
@@ -451,6 +451,17 @@ pub async fn render_skin_png(
     Ok(png_bytes)
 }
 
+/// Projection, vue et rotation du personnage. À `theta = 0`, la caméra fait face
+/// à l'avant du personnage (face +z).
+pub(crate) fn camera_matrices(width: u32, height: u32, theta: f32, phi: f32) -> (Mat4, Mat4, Mat4) {
+    let aspect = width as f32 / height as f32;
+    let proj = Mat4::perspective_rh(38f32.to_radians(), aspect, 40.0, 80.0);
+    let view = Mat4::look_at_rh(Vec3::new(0.0, 0.0, 60.0), Vec3::ZERO, Vec3::Y);
+    // Character rotation (centered at origin, matching NameMC)
+    let rot = Mat4::from_euler(glam::EulerRot::XYZ, phi, theta, 0.0);
+    (proj, view, rot)
+}
+
 fn align_to(val: u32, align: u32) -> u32 {
     (val + align - 1) & !(align - 1)
 }
@@ -510,3 +521,55 @@ fn fs_main(in: VOut) -> @location(0) vec4<f32> {
     return vec4<f32>(col.rgb * lighting, alpha);
 }
 "#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glam::Vec4;
+
+    fn to_ndc(m: Mat4, p: Vec3) -> Vec3 {
+        let c = m * Vec4::new(p.x, p.y, p.z, 1.0);
+        Vec3::new(c.x / c.w, c.y / c.w, c.z / c.w)
+    }
+
+    #[test]
+    fn front_of_the_head_faces_the_camera_at_theta_zero() {
+        let (proj, view, model) = camera_matrices(240, 360, 0.0, 0.0);
+        let head = &build_character(false, false, 0.0)[0];
+        let mvp = proj * view * model * head.transform;
+
+        // Premier triangle de la face +z (visage) puis de la face -z (nuque).
+        let tri = |face: usize| -> [Vec3; 3] {
+            let i = &head.indices[face * 6..face * 6 + 3];
+            [0, 1, 2].map(|k| to_ndc(mvp, Vec3::from_array(head.vertices[i[k] as usize].pos)))
+        };
+        let signed_area =
+            |t: [Vec3; 3]| (t[1] - t[0]).truncate().perp_dot((t[2] - t[0]).truncate());
+
+        // wgpu garde les triangles en sens antihoraire (FrontFace::Ccw) et coupe les autres.
+        assert!(signed_area(tri(4)) > 0.0, "le visage doit être visible");
+        assert!(signed_area(tri(5)) < 0.0, "la nuque doit être cachée");
+
+        // Le visage est plus près de la caméra que la nuque.
+        assert!(tri(4)[0].z < tri(5)[0].z);
+    }
+
+    #[test]
+    fn legacy_skin_is_accepted_and_wrong_sizes_are_rejected() {
+        assert!(mc_skin::normalize_skin(&RgbaImage::new(64, 32)).is_ok());
+        let err = block_on(render_skin_png(
+            &RgbaImage::new(10, 10),
+            &RenderParams::default(),
+        ));
+        assert!(matches!(err, Err(RenderError::InvalidSkinSize(10, 10))));
+    }
+
+    /// Exécute un futur sans GPU : la validation de la skin échoue avant toute création
+    /// de périphérique wgpu.
+    fn block_on<F: std::future::Future>(f: F) -> F::Output {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap()
+            .block_on(f)
+    }
+}
