@@ -1,4 +1,13 @@
 <script lang="ts">
+  /**
+   * JSON pour une balise <script> : `<` devient `<`. L'adresse d'un serveur ou un
+   * pseudo vient de l'URL ; tel quel, un `</script>` dans l'adresse fermait la balise et
+   * la suite s'exécutait.
+   */
+  function safeJson(value: unknown): string {
+    return JSON.stringify(value).replace(/</g, '\\u003c');
+  }
+
   interface Props {
     title: string;
     description: string;
@@ -73,9 +82,9 @@
 
   <!-- JSON-LD Structured Data -->
   {#if jsonLd}
-    {@html `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`}
+    {@html `<script type="application/ld+json">${safeJson(jsonLd)}</script>`}
   {/if}
   {#if breadcrumbLd}
-    {@html `<script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>`}
+    {@html `<script type="application/ld+json">${safeJson(breadcrumbLd)}</script>`}
   {/if}
 </svelte:head>
