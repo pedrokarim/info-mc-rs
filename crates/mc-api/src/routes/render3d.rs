@@ -64,12 +64,7 @@ pub async fn render_skin_3d(
             .mojang
             .get_player(&identifier)
             .await
-            .map_err(|e| match e {
-                mc_mojang::MojangError::PlayerNotFound(_) => {
-                    ApiError::NotFound(format!("player not found: {identifier}"))
-                }
-                other => ApiError::Internal(other.to_string()),
-            })?;
+            .map_err(ApiError::from)?;
 
         let r = PlayerResponse {
             uuid: profile.uuid,

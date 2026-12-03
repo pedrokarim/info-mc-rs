@@ -190,7 +190,7 @@
       <div class="not-found-block">
         <img class="not-found-img" src="/images/ui/player-not-found-v01.png" alt="Joueur introuvable" />
         <div class="not-found-text">
-          <h3>Joueur introuvable</h3>
+          <h3>{data.notFound ? 'Joueur introuvable' : 'Profil indisponible'}</h3>
           <p>{data.error}</p>
         </div>
       </div>

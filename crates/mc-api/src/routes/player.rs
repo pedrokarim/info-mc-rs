@@ -56,14 +56,7 @@ pub async fn get_player(
         .mojang
         .get_player(&identifier)
         .await
-        .map_err(|e| match e {
-            mc_mojang::MojangError::PlayerNotFound(_) => {
-                ApiError::InvalidAddress(format!("player not found: {identifier}"))
-            }
-            mc_mojang::MojangError::InvalidUsername(msg) => ApiError::InvalidAddress(msg),
-            mc_mojang::MojangError::RateLimited => ApiError::RateLimited,
-            other => ApiError::Internal(other.to_string()),
-        })?;
+        .map_err(ApiError::from)?;
 
     // Check third-party capes in parallel (best-effort, 3s timeout on client)
     let uuid_clean = profile.uuid.replace('-', "");

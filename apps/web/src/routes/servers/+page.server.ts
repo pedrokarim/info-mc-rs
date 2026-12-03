@@ -1,7 +1,11 @@
 import type { PageServerLoad } from './$types';
-import { fetchPopularServers, fetchServerSnapshot } from '$lib/server/mc-api';
+import { fetchPopularServers, fetchServerSnapshot, withDeadline } from '$lib/server/mc-api';
 
 // All hardcoded server addresses from the page
+/** Au-delà, la page s'affiche avec le MOTD enregistré en base. */
+const LIVE_PING_BUDGET_MS = 1500;
+const NO_SNAPSHOT = { data: null, error: 'timeout', apiBase: '' };
+
 const HARDCODED_ADDRESSES = [
   'play.hypixel.net', 'play.cubecraft.net', 'us.mineplex.com', 'geo.hivebedrock.network',
   'play.wynncraft.com', 'play.earthmc.net', '2b2t.org', 'minehut.com',
@@ -12,7 +16,7 @@ export const load: PageServerLoad = async ({ fetch }) => {
   // Fetch popular servers + live data for hardcoded servers in parallel
   const [allStored, ...liveResults] = await Promise.all([
     fetchPopularServers(fetch, 'views', 100),
-    ...HARDCODED_ADDRESSES.map(addr => fetchServerSnapshot(fetch, addr, 'auto')),
+    ...HARDCODED_ADDRESSES.map(addr => withDeadline(fetchServerSnapshot(fetch, addr, 'auto'), LIVE_PING_BUDGET_MS, NO_SNAPSHOT)),
   ]);
 
   const popularServers = allStored.slice(0, 12);

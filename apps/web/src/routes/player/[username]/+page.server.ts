@@ -9,6 +9,7 @@ export const load: PageServerLoad = async ({ params, fetch }) => {
     username,
     player: result.data,
     error: result.error,
+    notFound: result.notFound,
     apiBase: getPublicApiBase()
   };
 };

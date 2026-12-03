@@ -16,8 +16,10 @@ pub enum ApiError {
     #[error("request timed out")]
     Timeout,
 
-    #[error("rate limit exceeded")]
-    RateLimited,
+    /// Mojang refuse nos requêtes pour un moment : ce n'est ni une erreur interne ni la
+    /// limite de l'appelant.
+    #[error("Mojang API is rate limiting MC Info, retry in a moment")]
+    UpstreamRateLimited,
 
     #[error("internal error: {0}")]
     Internal(String),
@@ -48,7 +50,9 @@ impl IntoResponse for ApiError {
             ApiError::DnsFailure(_) => (StatusCode::UNPROCESSABLE_ENTITY, "dns_resolution_failed"),
             ApiError::ServerOffline(_) => (StatusCode::OK, "server_offline"), // 200 with online: false
             ApiError::Timeout => (StatusCode::GATEWAY_TIMEOUT, "timeout"),
-            ApiError::RateLimited => (StatusCode::TOO_MANY_REQUESTS, "rate_limit_exceeded"),
+            ApiError::UpstreamRateLimited => {
+                (StatusCode::SERVICE_UNAVAILABLE, "mojang_rate_limited")
+            }
             ApiError::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal_error"),
             ApiError::NotFound(_) => (StatusCode::NOT_FOUND, "not_found"),
             ApiError::InternalError(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal_error"),
@@ -69,13 +73,27 @@ impl IntoResponse for ApiError {
             message,
         };
 
-        (status, axum::Json(body)).into_response()
+        let mut response = (status, axum::Json(body)).into_response();
+        if matches!(self, ApiError::UpstreamRateLimited) {
+            response.headers_mut().insert(
+                axum::http::header::RETRY_AFTER,
+                axum::http::HeaderValue::from_static("30"),
+            );
+        }
+        response
     }
 }
 
 impl From<mc_mojang::MojangError> for ApiError {
     fn from(err: mc_mojang::MojangError) -> Self {
-        ApiError::Internal(err.to_string())
+        match err {
+            mc_mojang::MojangError::PlayerNotFound(who) => {
+                ApiError::NotFound(format!("player not found: {who}"))
+            }
+            mc_mojang::MojangError::InvalidUsername(msg) => ApiError::InvalidAddress(msg),
+            mc_mojang::MojangError::RateLimited => ApiError::UpstreamRateLimited,
+            other => ApiError::Internal(other.to_string()),
+        }
     }
 }
 

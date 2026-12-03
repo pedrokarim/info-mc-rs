@@ -96,13 +96,7 @@ pub async fn render_skin(
         .mojang
         .get_player(&identifier)
         .await
-        .map_err(|e| match e {
-            mc_mojang::MojangError::PlayerNotFound(_) => {
-                ApiError::InvalidAddress(format!("player not found: {identifier}"))
-            }
-            mc_mojang::MojangError::InvalidUsername(msg) => ApiError::InvalidAddress(msg),
-            other => ApiError::Internal(other.to_string()),
-        })?;
+        .map_err(ApiError::from)?;
 
     let skin_url = profile
         .skin

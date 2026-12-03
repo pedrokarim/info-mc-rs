@@ -24,6 +24,15 @@ function extractError(payload: unknown, fallback: string): string {
   return typed.message || typed.error || fallback;
 }
 
+/**
+ * Rend `fallback` si la promesse n'a pas répondu avant `ms`. La requête continue et remplit le
+ * cache de l'API pour la visite suivante : un serveur mort ne bloque plus le rendu de la page
+ * pendant tout le délai de ping.
+ */
+export function withDeadline<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
+}
+
 export async function fetchServerSnapshot(
   fetchFn: typeof fetch,
   address: string,
@@ -55,33 +64,44 @@ export async function fetchServerSnapshot(
   }
 }
 
+/**
+ * Message du profil introuvable ou indisponible, à afficher tel quel : l'API répond en anglais
+ * et ses messages techniques n'ont rien à faire dans la page.
+ */
+function playerErrorMessage(status: number, username: string): string {
+  if (status === 400 || status === 404) return `Aucun compte Minecraft ne porte le pseudo « ${username} ».`;
+  if (status === 429) return 'Trop de recherches à la suite. Réessaie dans une minute.';
+  if (status === 503) return 'Mojang limite nos requêtes pour le moment. Réessaie dans une minute.';
+  return `Le profil n'a pas pu être chargé (erreur ${status}).`;
+}
+
 export async function fetchPlayerSnapshot(
   fetchFn: typeof fetch,
   username: string
-): Promise<{ data: PlayerApiResponse | null; error: string | null; apiBase: string }> {
+): Promise<{ data: PlayerApiResponse | null; error: string | null; notFound: boolean; apiBase: string }> {
   const apiBase = getApiBase();
   const endpoint = `${apiBase}/api/v1/player/${encodeURIComponent(username)}`;
 
   try {
     const response = await fetchFn(endpoint);
-    const payload = await response.json().catch(() => null);
 
     if (!response.ok) {
       return {
         data: null,
-        error: extractError(payload, `API player error (${response.status})`),
+        error: playerErrorMessage(response.status, username),
+        notFound: response.status === 400 || response.status === 404,
         apiBase
       };
     }
 
     return {
-      data: payload as PlayerApiResponse,
+      data: (await response.json()) as PlayerApiResponse,
       error: null,
+      notFound: false,
       apiBase
     };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to reach API server';
-    return { data: null, error: message, apiBase };
+  } catch {
+    return { data: null, error: 'MC Info ne répond pas pour le moment.', notFound: false, apiBase };
   }
 }
 

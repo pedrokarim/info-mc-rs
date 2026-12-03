@@ -6,6 +6,8 @@ use crate::types::*;
 
 const MOJANG_API: &str = "https://api.mojang.com";
 const SESSION_SERVER: &str = "https://sessionserver.mojang.com";
+/// Même recherche par pseudo que `api.mojang.com`, avec sa propre limite de débit.
+const SERVICES_API: &str = "https://api.minecraftservices.com";
 
 /// Client for the official Mojang API.
 #[derive(Clone)]
@@ -24,11 +26,24 @@ impl MojangClient {
     }
 
     /// Resolve a username to a UUID.
+    ///
+    /// Quand `api.mojang.com` limite nos requêtes, la même recherche passe par
+    /// `api.minecraftservices.com`, qui a sa propre limite.
     pub async fn username_to_uuid(&self, username: &str) -> Result<UsernameResponse> {
         validate_username(username)?;
 
-        let url = format!("{MOJANG_API}/users/profiles/minecraft/{username}");
-        let resp = self.http.get(&url).send().await?;
+        let primary = format!("{MOJANG_API}/users/profiles/minecraft/{username}");
+        match self.lookup_username(&primary, username).await {
+            Err(MojangError::RateLimited) => {
+                let fallback = format!("{SERVICES_API}/minecraft/profile/lookup/name/{username}");
+                self.lookup_username(&fallback, username).await
+            }
+            other => other,
+        }
+    }
+
+    async fn lookup_username(&self, url: &str, username: &str) -> Result<UsernameResponse> {
+        let resp = self.http.get(url).send().await?;
 
         match resp.status().as_u16() {
             200 => {
