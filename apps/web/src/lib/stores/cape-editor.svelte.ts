@@ -4,6 +4,7 @@
 import { getPixel as _getPixel, setPixel as _setPixel, floodFill, drawLine, drawRect } from '$lib/utils/skin-canvas-tools';
 import { CAPE_DIMS, findCapeFaceAt, isInCapeFace, capeMirrorX } from '$lib/utils/cape-uv-regions';
 import type { Color, PixelFilter, Dims } from '$lib/utils/skin-canvas-tools';
+import { CAPES_CATALOG, sortCapes } from '$lib/data/capes-catalog';
 
 export type Tool = 'pencil' | 'eraser' | 'eyedropper' | 'fill' | 'line' | 'rect' | 'pan';
 export type RectMode = 'filled' | 'outline';
@@ -234,43 +235,10 @@ export interface Preset {
   file: string; // path relative to /images/skins/capes/
 }
 
+// Les préréglages suivent le catalogue des capes, de la plus récente à la plus ancienne.
 export const PRESETS: Preset[] = [
-  { id: 'mojang',              label: 'Mojang',              file: 'mojang.png' },
-  { id: 'mojang-studios',      label: 'Mojang Studios',      file: 'mojang-studios.png' },
-  { id: 'minecon-2011',        label: 'Minecon 2011',        file: 'minecon-2011.png' },
-  { id: 'minecon-2012',        label: 'Minecon 2012',        file: 'minecon-2012.png' },
-  { id: 'minecon-2013',        label: 'Minecon 2013',        file: 'minecon-2013.png' },
-  { id: 'minecon-2015',        label: 'Minecon 2015',        file: 'minecon-2015.png' },
-  { id: 'minecon-2016',        label: 'Minecon 2016',        file: 'minecon-2016.png' },
-  { id: 'translator',          label: 'Translator',           file: 'translator.png' },
-  { id: 'translator-japanese', label: 'Translator JP',        file: 'translator_japanese.png' },
-  { id: 'migrator',            label: 'Migrator',             file: 'migrator.png' },
-  { id: 'cherry-blossom',      label: 'Cherry Blossom',       file: 'cherry-blossom.png' },
-  { id: 'vanilla',             label: 'Vanilla',              file: 'vanilla.png' },
-  { id: '15th-anniversary',    label: '15th Anniversary',     file: '15th-Anniversary.png' },
-  { id: 'birthday',            label: 'Birthday',             file: 'birthday.png' },
-  { id: 'cherry-blossom',      label: 'Cherry Blossom',       file: 'cherry-blossom.png' },
-  { id: 'copper',              label: 'Copper',               file: 'copper.png' },
-  { id: 'follower',            label: 'Follower',             file: 'follower_s.png' },
-  { id: 'founder',             label: 'Founder',              file: 'founder_s.png' },
-  { id: 'home',                label: 'Home',                 file: 'home.png' },
-  { id: 'mcc-15th',            label: 'MCC 15th Year',        file: 'mcc-15th-year.png' },
-  { id: 'menace',              label: 'Menace',               file: 'menace.png' },
-  { id: 'mc-experience',       label: 'MC Experience',        file: 'minecraft-experience.png' },
-  { id: 'mojang-office',       label: 'Mojang Office',        file: 'mojang-office.png' },
-  { id: 'millionth-customer',  label: 'Millionth Customer',   file: 'millionth-customer.png' },
-  { id: 'oxeye',               label: 'Oxeye',               file: 'oxeye.png' },
-  { id: 'pan',                 label: 'Pan',                  file: 'pan.png' },
-  { id: 'prismarine',          label: 'Prismarine',           file: 'prismarine.png' },
-  { id: 'purple-heart',        label: 'Purple Heart',         file: 'purple-heart.png' },
-  { id: 'realms-mapmaker',     label: 'Realms Mapmaker',      file: 'realms-mapmaker.png' },
-  { id: 'snowman',             label: 'Snowman',              file: 'snowman.png' },
-  { id: 'spade',               label: 'Spade',               file: 'spade.png' },
-  { id: 'turtle',              label: 'Turtle',               file: 'turtle.png' },
-  { id: 'valentine',           label: 'Valentine',            file: 'valentine.png' },
-  { id: 'yearn',               label: 'Yearn',                file: 'yearn.png' },
-  { id: 'zombie-horse',        label: 'Zombie Horse',         file: 'zombie-horse.png' },
-  { id: 'blank',               label: 'Vierge',               file: '' },
+  ...sortCapes(CAPES_CATALOG, 'newest').map((cape) => ({ id: cape.id, label: cape.name, file: cape.file })),
+  { id: 'blank', label: 'Vierge', file: '' },
 ];
 
 export async function loadPreset(presetId: string) {

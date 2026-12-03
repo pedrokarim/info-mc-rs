@@ -1,18 +1,21 @@
 <script lang="ts">
   import CapePreview from './CapePreview.svelte';
   import Badge from './Badge.svelte';
-  import { RARITY_CONFIG } from '$lib/data/capes-catalog';
+  import { RARITY_CONFIG, capeRarity, formatReleaseDate } from '$lib/data/capes-catalog';
   import type { CapeInfo } from '$lib/data/capes-catalog';
 
   let {
     cape,
+    view = 'flat',
     onclick,
   }: {
     cape: CapeInfo;
+    /** `flat` : la face avant de la texture ; `3d` : le rendu figé de scripts/capes/render-3d.mjs. */
+    view?: 'flat' | '3d';
     onclick?: () => void;
   } = $props();
 
-  const rarityInfo = $derived(RARITY_CONFIG[cape.rarity]);
+  const rarityInfo = $derived(RARITY_CONFIG[capeRarity(cape)]);
   const capeUrl = $derived(`/images/skins/capes/${cape.file}`);
 
   // 3D tilt effect
@@ -53,15 +56,27 @@
 >
   <div class="card-glow"></div>
   <div class="card-inner">
-    <div class="cape-preview">
-      <CapePreview url={capeUrl} scale={5} />
+    <div class="cape-preview" class:render={view === '3d'}>
+      {#if view === '3d'}
+        <img
+          class="cape-render"
+          src="/images/skins/capes/3d/{cape.id}.webp"
+          alt="Cape {cape.name} portée, vue de dos"
+          width="150"
+          height="200"
+          loading="lazy"
+          decoding="async"
+        />
+      {:else}
+        <CapePreview url={capeUrl} scale={5} />
+      {/if}
     </div>
     <div class="cape-info">
       <div class="cape-header">
         <h3 class="cape-name">{cape.name}</h3>
         <Badge label={rarityInfo.label} variant={rarityInfo.variant} size="sm" />
       </div>
-      <span class="cape-year">{cape.year}</span>
+      <span class="cape-date">{formatReleaseDate(cape.releasedAt)}</span>
       <p class="cape-desc">{cape.description}</p>
     </div>
   </div>
@@ -120,6 +135,13 @@
     padding: 16px 12px 8px;
     min-height: 100px;
   }
+  .cape-preview.render { padding: 4px 12px 0; }
+
+  .cape-render {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
 
   .cape-info {
     padding: 0 14px 14px;
@@ -147,10 +169,10 @@
     text-overflow: ellipsis;
   }
 
-  .cape-year {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.65rem;
+  .cape-date {
+    font-size: 0.72rem;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     color: var(--ink-2, #5a7894);
   }
 

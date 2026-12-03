@@ -53,6 +53,8 @@ bun.lockb
 coverage/
 apps/*/coverage/
 data
+# Les données du front (catalogue des capes, préréglages) sont du code source.
+!apps/web/src/lib/data/
 
 # Skills (agent tools)
 .agents/

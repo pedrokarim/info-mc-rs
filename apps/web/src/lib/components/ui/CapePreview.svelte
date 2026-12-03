@@ -19,6 +19,8 @@
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
+      // Le composant a pu être retiré avant la fin du chargement (passage à la vue 3D).
+      if (!canvas) return;
       const cs = capeScale(img.naturalHeight);
       const ctx = canvas.getContext('2d')!;
       ctx.imageSmoothingEnabled = false;

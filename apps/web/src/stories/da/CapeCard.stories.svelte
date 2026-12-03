@@ -1,6 +1,9 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import CapeCard from '$lib/components/ui/CapeCard.svelte';
+  import { CAPES_CATALOG } from '$lib/data/capes-catalog';
+
+  const byId = (id: string) => CAPES_CATALOG.find((c) => c.id === id)!;
 
   const { Story } = defineMeta({
     title: 'DA/Content/CapeCard',
@@ -12,33 +15,24 @@
 
 <Story name="Legendary">
   <div style="width: 240px;">
-    <CapeCard cape={{
-      id: 'mojang', name: 'Mojang', file: 'mojang.png', year: '2010',
-      rarity: 'legendary', category: 'mojang',
-      description: 'Cape réservée aux employés de Mojang Studios.',
-      descriptionLong: '',
-    }} />
+    <CapeCard cape={byId('mojang')} />
   </div>
 </Story>
 
-<Story name="Event">
+<Story name="Uncommon">
   <div style="width: 240px;">
-    <CapeCard cape={{
-      id: 'cherry-blossom', name: 'Cherry Blossom', file: 'cherry-blossom.png', year: '2023',
-      rarity: 'event', category: 'event',
-      description: "Célèbre l'ajout des cerisiers dans la mise à jour 1.20.",
-      descriptionLong: '',
-    }} />
+    <CapeCard cape={byId('aurora')} />
   </div>
 </Story>
 
 <Story name="Common">
   <div style="width: 240px;">
-    <CapeCard cape={{
-      id: 'migrator', name: 'Migrator', file: 'migrator.png', year: '2021',
-      rarity: 'common', category: 'special',
-      description: 'Offerte pour la migration du compte Mojang vers Microsoft.',
-      descriptionLong: '',
-    }} />
+    <CapeCard cape={byId('migrator')} />
+  </div>
+</Story>
+
+<Story name="Rendu 3D">
+  <div style="width: 240px;">
+    <CapeCard cape={byId('minecon-2016')} view="3d" />
   </div>
 </Story>

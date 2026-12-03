@@ -2,7 +2,7 @@
   import SkinViewer3D from './SkinViewer3D.svelte';
   import Badge from './Badge.svelte';
   import GameButton from './GameButton.svelte';
-  import { RARITY_CONFIG } from '$lib/data/capes-catalog';
+  import { CATEGORY_LABELS, RARITY_CONFIG, capeRarity, formatReleaseDate, formatUsers } from '$lib/data/capes-catalog';
   import type { CapeInfo } from '$lib/data/capes-catalog';
 
   let {
@@ -14,7 +14,7 @@
   let backEquipment = $state<'cape' | 'elytra'>('cape');
 
   const open = $derived(cape !== null);
-  const rarityInfo = $derived(cape ? RARITY_CONFIG[cape.rarity] : null);
+  const rarityInfo = $derived(cape ? RARITY_CONFIG[capeRarity(cape)] : null);
   const capeUrl = $derived(cape ? `/images/skins/capes/${cape.file}` : undefined);
   const accentColor = $derived(
     rarityInfo?.variant === 'danger' ? '#e74c3c' :
@@ -47,7 +47,7 @@
         <div class="viewer-col">
           <div class="viewer-wrap">
             <SkinViewer3D
-              skinUrl="/images/skins/steve.png"
+              skinUrl="/images/skins/PedroKarim64.png"
               capeUrl={capeUrl}
               backEquipment={backEquipment}
               width={300}
@@ -71,16 +71,16 @@
             {/if}
           </div>
 
-          <span class="detail-year">{cape.year}</span>
+          <span class="detail-date">Sortie le {formatReleaseDate(cape.releasedAt)}</span>
 
           <div class="detail-meta">
             <span class="meta-item">
               <span class="meta-label">Catégorie</span>
-              <span class="meta-value">{cape.category === 'event' ? 'Événement' : cape.category === 'mojang' ? 'Mojang' : cape.category === 'community' ? 'Communauté' : 'Spécial'}</span>
+              <span class="meta-value">{CATEGORY_LABELS[cape.category]}</span>
             </span>
             <span class="meta-item">
-              <span class="meta-label">Texture</span>
-              <span class="meta-value">64×32 PNG</span>
+              <span class="meta-label">Portée par</span>
+              <a class="meta-value" href="https://namemc.com/cape/{cape.namemcId}" target="_blank" rel="noopener noreferrer">{formatUsers(cape.users)} sur NameMC</a>
             </span>
           </div>
 
@@ -233,11 +233,10 @@
     line-height: 1;
   }
 
-  .detail-year {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem;
+  .detail-date {
+    font-size: 0.82rem;
     font-weight: 600;
-    color: var(--accent);
+    color: var(--ink-2, #5a7894);
   }
 
   .detail-meta {
