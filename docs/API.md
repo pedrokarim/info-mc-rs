@@ -246,7 +246,7 @@ Chaque IP a droit à `RATE_LIMIT_MAX` requêtes (100 par défaut) par fenêtre g
 ### Clé partenaire
 
 Un service partenaire (le bot Discord Ascencia, par exemple) envoie sa clé dans l'en-tête
-`X-McInfo-Key` :
+`X-McInfo-Key` :
 
 ```
 GET /api/v1/server/play.example.net
@@ -255,7 +255,7 @@ X-McInfo-Key: <clé>
 
 Une clé connue est comptée dans sa propre fenêtre, séparée de l'IP, avec
 `PARTNER_RATE_LIMIT_MAX` requêtes (3 000 par défaut) par `RATE_LIMIT_WINDOW_SECS`.
-Une clé inconnue ne provoque pas d'erreur : la requête suit la limite publique de son IP.
+Une clé inconnue ne provoque pas d'erreur : la requête suit la limite publique de son IP.
 
 | Variable | Défaut | Rôle |
 |----------|--------|------|
@@ -267,31 +267,11 @@ Une clé inconnue ne provoque pas d'erreur : la requête suit la limite publique
 Les clés se génèrent au hasard (`openssl rand -hex 32`) et se posent dans l'environnement du
 serveur, jamais dans le dépôt.
 
-Réponse 429 :
+Réponse 429 :
 ```json
 {
   "error": "rate_limit_exceeded",
   "message": "Too many requests. Please try again later."
-}
-```
-
-----------|--------|---------|
-| `/api/v1/server/*` | 30 requetes | par minute |
-| `/api/v1/player/*` | 60 requetes | par minute |
-| `/api/v1/render/*` | 60 requetes | par minute |
-
-Headers de reponse :
-```
-X-RateLimit-Limit: 30
-X-RateLimit-Remaining: 28
-X-RateLimit-Reset: 1710085860
-```
-
-Reponse 429 :
-```json
-{
-  "error": "rate_limit_exceeded",
-  "retry_after_seconds": 42
 }
 ```
 

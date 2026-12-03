@@ -215,11 +215,6 @@ public per-IP limit.
 
 Generate keys randomly (`openssl rand -hex 32`) and set them in the server environment, never in the repository.
 
-----------|-------|--------|
-| `/server/*` | 30 req | 1 min |
-| `/player/*` | 60 req | 1 min |
-| `/render/*` | 60 req | 1 min |
-
 ---
 
 ## Cache Strategy
