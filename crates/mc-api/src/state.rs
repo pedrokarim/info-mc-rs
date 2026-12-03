@@ -19,6 +19,8 @@ pub struct AppState {
     #[allow(dead_code)]
     pub texture_cache: TtlCache<String, Vec<u8>>,
     pub render3d_cache: TtlCache<String, Vec<u8>>,
+    /// Rendus 2D (PNG), clé = joueur + type + taille + couche superposée.
+    pub render2d_cache: TtlCache<String, Vec<u8>>,
     pub mojang: MojangClient,
     pub http: reqwest::Client,
     pub admin_http: reqwest::Client,
@@ -244,6 +246,7 @@ impl AppState {
             player_cache: TtlCache::new(Duration::from_secs(300), 10_000),
             texture_cache: TtlCache::new(Duration::from_secs(600), 500),
             render3d_cache: TtlCache::new(Duration::from_secs(300), 1_000),
+            render2d_cache: TtlCache::new(Duration::from_secs(300), 2_000),
             mojang: MojangClient::new(),
             http,
             admin_http,
