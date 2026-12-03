@@ -142,6 +142,7 @@ async fn main() {
             "/api/v1/server/{address}/card.png",
             get(routes::server::get_server_card),
         )
+        .route("/api/v1/motd.png", get(routes::server::get_motd_card))
         .route(
             "/api/v1/player/{identifier}",
             get(routes::player::get_player),

@@ -110,7 +110,58 @@ pub async fn get_server_card(
         latency_ms: response.latency_ms,
         online: response.online,
     };
-    // Le tramage prend quelques millisecondes de calcul : hors des fils de tokio.
+    card_png(card, scale).await
+}
+
+#[derive(Deserialize)]
+pub struct MotdCardQuery {
+    /// MOTD à codes `§` ou `&`, sur deux lignes au plus.
+    pub text: String,
+    /// Nom affiché au-dessus du MOTD.
+    pub name: Option<String>,
+    pub scale: Option<u32>,
+}
+
+/// Aperçu d'un MOTD écrit à la main, dans le cadre de la liste des serveurs.
+pub async fn get_motd_card(
+    Query(query): Query<MotdCardQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    if query.text.chars().count() > 512 {
+        return Err(ApiError::InvalidAddress(
+            "text must be at most 512 characters".into(),
+        ));
+    }
+    let name = query
+        .name
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| "Serveur Minecraft".to_string());
+    let card = OwnedCard {
+        name: name.chars().take(64).collect(),
+        motd: Some(serde_json::Value::String(ampersand_codes(&query.text))),
+        favicon: None,
+        players: None,
+        latency_ms: Some(0),
+        online: true,
+    };
+    card_png(card, query.scale.unwrap_or(2)).await
+}
+
+/// `&` suivi d'un code de formatage devient `§`, plus simple à taper qu'un `§`. Un `&`
+/// suivi d'autre chose reste du texte.
+fn ampersand_codes(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        let is_code = chars
+            .peek()
+            .is_some_and(|n| "0123456789abcdefklmnorxABCDEFKLMNORX".contains(*n));
+        out.push(if c == '&' && is_code { '§' } else { c });
+    }
+    out
+}
+
+/// Trame l'image hors des fils de tokio (quelques millisecondes de calcul) et la sert.
+async fn card_png(card: OwnedCard, scale: u32) -> Result<impl IntoResponse, ApiError> {
     let png =
         tokio::task::spawn_blocking(move || mc_server_card::render_png(&card.as_card(), scale))
             .await
@@ -438,4 +489,15 @@ async fn persist_server(db: &sqlx::SqlitePool, resp: &ServerResponse) -> Option<
         first_seen_at: row.2,
         last_seen_at: row.3,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ampersand_codes;
+
+    #[test]
+    fn ampersand_becomes_a_code_only_before_a_code_letter() {
+        assert_eq!(ampersand_codes("&6Or & &lgras"), "§6Or & §lgras");
+        assert_eq!(ampersand_codes("Tom&Jerry&"), "Tom&Jerry&");
+    }
 }

@@ -84,6 +84,22 @@ pub async fn api_docs() -> Json<Value> {
                     }
                 }
             },
+            "/api/v1/motd.png": {
+                "get": {
+                    "summary": "Aperçu d'un MOTD",
+                    "description": "Un MOTD écrit à la main, dessiné dans le cadre de la liste des serveurs du jeu. Codes § ou & (un & suivi d'autre chose reste du texte).",
+                    "operationId": "getMotdCard",
+                    "parameters": [
+                        { "name": "text", "in": "query", "required": true, "description": "512 caractères au plus", "schema": { "type": "string" } },
+                        { "name": "name", "in": "query", "required": false, "schema": { "type": "string", "default": "Serveur Minecraft" } },
+                        { "name": "scale", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 4, "default": 2 } }
+                    ],
+                    "responses": {
+                        "200": { "description": "Image PNG", "content": { "image/png": {} } },
+                        "400": { "description": "Texte trop long" }
+                    }
+                }
+            },
             "/api/v1/server/{address}/card.png": {
                 "get": {
                     "summary": "Image d'un serveur Minecraft",

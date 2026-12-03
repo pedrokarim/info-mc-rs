@@ -43,6 +43,18 @@
           example: '/api/v1/server/play.hypixel.net/card.png?scale=2',
           response: 'image/png',
         },
+        {
+          method: 'GET',
+          path: '/api/v1/motd.png',
+          description: 'Aperçu d'un MOTD écrit à la main, dans le même cadre que la liste des serveurs.',
+          params: [
+            { name: 'text', in: 'query', desc: 'MOTD à codes § ou &, deux lignes au plus (512 caractères)' },
+            { name: 'name', in: 'query', desc: 'Nom affiché au-dessus (défaut : Serveur Minecraft)' },
+            { name: 'scale', in: 'query', desc: 'Échelle de 1 à 4 (défaut : 2)' },
+          ],
+          example: '/api/v1/motd.png?text=%266%26lMon%20serveur',
+          response: 'image/png',
+        },
       ],
     },
     {
