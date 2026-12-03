@@ -1,7 +1,7 @@
 import { env as publicEnv } from '$env/dynamic/public';
 import { env as privateEnv } from '$env/dynamic/private';
 
-import type { ApiErrorResponse, PlayerApiResponse, PopularPlayerEntry, PopularServerEntry, ServerApiResponse, ServerEdition } from '$lib/types';
+import type { ApiErrorResponse, LiveServer, PlayerApiResponse, PopularPlayerEntry, PopularServerEntry, ServerApiResponse, ServerEdition } from '$lib/types';
 
 const FALLBACK_API_BASE = 'http://127.0.0.1:3001';
 
@@ -161,4 +161,35 @@ export async function fetchRecentServers(
   } catch {
     return [];
   }
+}
+
+/**
+ * Relève plusieurs serveurs à la fois, chacun borné à `budgetMs`. Les clés sont les adresses en
+ * minuscules ; un serveur qui n'a pas répondu à temps n'y figure pas.
+ */
+export async function fetchLiveServers(
+  fetchFn: typeof fetch,
+  addresses: string[],
+  budgetMs = 1500
+): Promise<Record<string, LiveServer>> {
+  const unique = [...new Set(addresses.map((a) => a.toLowerCase()))];
+  const noSnapshot = { data: null, error: 'timeout', apiBase: '' };
+  const results = await Promise.all(
+    unique.map((address) => withDeadline(fetchServerSnapshot(fetchFn, address, 'auto'), budgetMs, noSnapshot))
+  );
+
+  const live: Record<string, LiveServer> = {};
+  unique.forEach((address, i) => {
+    const data = results[i].data;
+    if (data) {
+      live[address] = {
+        online: data.online,
+        players: data.players,
+        latency_ms: data.latency_ms,
+        favicon: data.favicon,
+        motd: data.motd,
+      };
+    }
+  });
+  return live;
 }

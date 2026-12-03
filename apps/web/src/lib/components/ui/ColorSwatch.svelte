@@ -17,38 +17,30 @@
 </script>
 
 <button
+  type="button"
   class="swatch swatch--{size}"
-  class:selected
+  aria-pressed={selected}
   style="--swatch-color: {cssColor}"
   onclick={onclick}
-  title="R:{color.r} G:{color.g} B:{color.b} A:{color.a}"
-  aria-label="Couleur R:{color.r} G:{color.g} B:{color.b}"
+  title="R {color.r}, V {color.g}, B {color.b}, A {color.a}"
+  aria-label="Couleur R {color.r}, V {color.g}, B {color.b}"
 >
   <span class="swatch-fill"></span>
 </button>
 
 <style>
+  /* La couleur posée sur un damier qui montre sa transparence. */
   .swatch {
     position: relative;
-    border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 4px;
-    cursor: pointer;
     padding: 0;
-    overflow: hidden;
-    transition: border-color var(--ease, 160ms ease), transform var(--ease, 160ms ease);
-    /* Checkerboard background for alpha visibility */
-    background-image:
-      linear-gradient(45deg, #ccc 25%, transparent 25%),
-      linear-gradient(-45deg, #ccc 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, #ccc 75%),
-      linear-gradient(-45deg, transparent 75%, #ccc 75%);
-    background-size: 8px 8px;
-    background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+    border: 2px solid var(--edge);
+    background: repeating-conic-gradient(var(--divider) 0% 25%, var(--field) 0% 50%) 0 0 / 8px 8px;
+    cursor: pointer;
   }
 
-  .swatch--sm { width: 20px; height: 20px; }
-  .swatch--md { width: 28px; height: 28px; }
-  .swatch--lg { width: 36px; height: 36px; }
+  .swatch--sm { width: 24px; height: 24px; }
+  .swatch--md { width: 32px; height: 32px; }
+  .swatch--lg { width: 40px; height: 40px; }
 
   .swatch-fill {
     display: block;
@@ -58,17 +50,20 @@
   }
 
   .swatch:hover {
-    border-color: var(--blue-0, #5e90ff);
-    transform: scale(1.1);
+    border-color: var(--ink-strong);
   }
 
-  .swatch.selected {
-    border-color: var(--blue-0, #5e90ff);
-    box-shadow: 0 0 0 2px var(--blue-0, #5e90ff);
+  /* Couleur choisie : un cadre or, par-dessus les voisines. */
+  .swatch[aria-pressed='true'] {
+    z-index: 1;
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
   }
 
   .swatch:focus-visible {
-    outline: 2px solid rgba(94, 144, 255, 0.5);
+    z-index: 2;
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 </style>

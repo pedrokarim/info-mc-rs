@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
   import * as THREE from 'three';
+  import { toModernSkin } from '$lib/utils/skin-format';
 
   export let skinUrl: string;
   export let capeUrl: string | undefined = undefined;
@@ -10,6 +11,8 @@
   export let autoRotate: boolean = false;
   export let paused: boolean = false;
   export let backEquipment: 'cape' | 'elytra' | 'none' = 'cape';
+  /** Angle de départ en degrés : 30 montre le joueur de trois quarts face, 210 de trois quarts dos. */
+  export let initialAngle: number = 30;
 
   let container: HTMLDivElement;
   let animId: number;
@@ -126,7 +129,19 @@
 
     // ── Skin texture ─────────────────────────────────────────────────
     const loader = new THREE.TextureLoader();
-    const tex = loader.load(skinUrl);
+    // Le skin passe par un canevas pour qu'un skin 64 × 32 (format d'avant la 1.8) soit mis au
+    // format 64 × 64 que lisent les tables UV ci-dessus.
+    const skinCanvas = document.createElement('canvas');
+    skinCanvas.width = 64;
+    skinCanvas.height = 64;
+    const tex = new THREE.CanvasTexture(skinCanvas);
+    const skinImg = new Image();
+    skinImg.crossOrigin = 'anonymous';
+    skinImg.onload = () => {
+      tex.image = toModernSkin(skinImg);
+      tex.needsUpdate = true;
+    };
+    skinImg.src = skinUrl;
     tex.magFilter = THREE.NearestFilter;
     tex.minFilter = THREE.NearestFilter;
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -271,7 +286,7 @@
     }
 
     // ── Drag rotation ─────────────────────────────────────────────────
-    let theta = THREE.MathUtils.degToRad(30);
+    let theta = THREE.MathUtils.degToRad(initialAngle);
     let phi   = THREE.MathUtils.degToRad(21);
     let dragging = false;
     let lastX = 0, lastY = 0;
@@ -361,13 +376,12 @@
   class="skin-viewer-3d"
   style="width:{width}px; height:{height}px; cursor:grab;"
   role="img"
-  aria-label="Minecraft 3D skin viewer"
+  aria-label="Skin en 3D, à faire tourner à la souris"
 ></div>
 
 <style>
   .skin-viewer-3d {
     display: block;
-    border-radius: 10px;
     overflow: hidden;
     background: transparent;
   }

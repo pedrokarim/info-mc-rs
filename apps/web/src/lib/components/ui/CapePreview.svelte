@@ -58,9 +58,9 @@
     justify-content: center;
     width: 80px;
     height: 128px;
-    background: var(--surface-2, #1a1a2e);
-    border-radius: 4px;
-    color: var(--ink-2, #888);
+    background: var(--sunken);
+    box-shadow: var(--bevel-sunken);
+    color: var(--muted);
     font-size: 1.5rem;
   }
 </style>

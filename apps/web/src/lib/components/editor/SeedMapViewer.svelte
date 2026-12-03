@@ -94,7 +94,7 @@
     if (restored && mapState.seedInput) {
       setSeed(mapState.seedInput);
     } else if (!mapState.seedInput) {
-      // No seed persisted — start with a random one
+      // No seed persisted: start with a random one
       const seed = randomSeed();
       mapState.seedInput = seed;
       setSeed(seed);
@@ -121,7 +121,7 @@
 <style>
   .seed-map-viewer {
     display: flex;
-    gap: 12px;
+    gap: var(--s4);
     width: 100%;
     min-height: 500px;
     height: calc(100vh - 160px);

@@ -178,9 +178,10 @@
   });
 </script>
 
-<div class="canvas-container" bind:this={container}>
+<div class="canvas-container sunken" bind:this={container}>
   <canvas
     bind:this={canvas}
+    aria-label="Carte de la seed : glisse pour te déplacer, molette pour zoomer"
     onwheel={handleWheel}
     onpointerdown={handlePointerDown}
     onpointermove={handlePointerMove}
@@ -196,9 +197,6 @@
     min-height: 400px;
     position: relative;
     overflow: hidden;
-    border-radius: var(--radius-lg, 16px);
-    border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    background: #1a1a2e;
   }
 
   canvas {

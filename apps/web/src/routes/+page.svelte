@@ -1,419 +1,525 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import SEO from '$lib/components/SEO.svelte';
-  import GameChip from '$lib/components/ui/GameChip.svelte';
-  import HeroBleed from '$lib/components/ui/HeroBleed.svelte';
-  import MotdBlock from '$lib/components/ui/MotdBlock.svelte';
-  import SearchInputRow from '$lib/components/ui/SearchInputRow.svelte';
-  import SectionHeading from '$lib/components/ui/SectionHeading.svelte';
-  import SkinTile from '$lib/components/ui/SkinTile.svelte';
-  import TogglePills from '$lib/components/ui/TogglePills.svelte';
+  import Icon from '$lib/components/ui/Icon.svelte';
+  import McServerRow from '$lib/components/ui/McServerRow.svelte';
+  import SkinCarousel from '$lib/components/ui/SkinCarousel.svelte';
+  import SkinGrid from '$lib/components/ui/SkinGrid.svelte';
+  import { CAPES_CATALOG, sortCapes } from '$lib/data/capes-catalog';
+  import { TOOLS } from '$lib/data/tools';
+  import { lookupTarget } from '$lib/lookup';
+  import { SITE_URL } from '$lib/site';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  const apiBase = data.apiBase;
+  const nf = new Intl.NumberFormat('fr-FR');
+  let query = $state('');
 
-  let mode = $state<'server' | 'player'>('server');
-  let identifier = $state('');
-  const lookupModeOptions = [
-    { label: 'Server Lookup', value: 'server' },
-    { label: 'Player / Skin Lookup', value: 'player' }
-  ];
-
-  function submitLookup(event: SubmitEvent) {
+  function search(event: SubmitEvent) {
     event.preventDefault();
-    const clean = identifier.trim();
-    if (!clean) return;
-
-    if (mode === 'server') {
-      goto(`/server/${encodeURIComponent(clean)}`);
-      return;
-    }
-
-    goto(`/player/${encodeURIComponent(clean)}`);
+    const target = lookupTarget(query);
+    if (target) goto(target.href);
   }
 
-  const fallbackSkins = ['Notch', 'Dream', 'Technoblade', 'Skeppy', 'sweetily', 'Mxodz', 'saphyras', 'cakeycat'];
-  const popularNames = new Set(data.popularPlayers.map(p => p.username.toLowerCase()));
-  const fillSkins = fallbackSkins.filter(u => !popularNames.has(u.toLowerCase()));
+  const showcase = $derived(data.live[data.showcase]);
+  const newestCapes = sortCapes(CAPES_CATALOG, 'newest').slice(0, 8);
 
-  const displaySkins = [
-    ...data.popularPlayers.map(p => ({ username: p.username, tag: `${p.views} vues` })),
-    ...fillSkins.map(u => ({ username: u, tag: '' })),
-  ].slice(0, 8);
-
-  const fallbackServers = [
-    { name: 'Hypixel', address: 'play.hypixel.net', edition: 'Java' },
-    { name: 'CubeCraft', address: 'play.cubecraft.net', edition: 'Java + Bedrock' },
-    { name: 'Wynncraft', address: 'play.wynncraft.com', edition: 'Java' },
-    { name: 'Epicube', address: 'play.epicube.fr', edition: 'Java' },
-    { name: 'FunCraft', address: 'play.funcraft.net', edition: 'Java' },
-    { name: '2b2t', address: '2b2t.org', edition: 'Java' },
-  ];
-
-  // Merge popular servers from API with fallbacks
-  const popularAddrs = new Set(data.popularServers.map(s => s.address.toLowerCase()));
-  const displayServers = [
-    ...data.popularServers.slice(0, 6).map(s => ({
-      name: s.hostname || s.address,
-      address: s.address,
-      edition: s.edition || 'Java',
-      motd: data.motdMap[s.address.toLowerCase()] ?? s.motd_html ?? '',
-      stats: `${s.views} vues · ${s.likes} likes`,
-    })),
-    ...fallbackServers
-      .filter(s => !popularAddrs.has(s.address.toLowerCase()))
-      .map(s => ({
-        name: s.name,
-        address: s.address,
-        edition: s.edition,
-        motd: data.motdMap[s.address.toLowerCase()] ?? '',
-        stats: '',
-      })),
-  ].slice(0, 6);
-
-  function render3dUrl(username: string): string {
-    return `${apiBase}/api/v1/render3d/${encodeURIComponent(username)}?width=256&height=256&theta=30&phi=21&back=none`;
-  }
 </script>
 
 <SEO
-  title="Statut serveur Minecraft, Skin Viewer 3D & API"
-  description="MCInfo : vérifiez le statut de n'importe quel serveur Minecraft, explorez les skins en 3D, rendus de capes et elytra. API ouverte et gratuite pour les développeurs."
+  title="Statut des serveurs et skins Minecraft"
+  description="Vois si un serveur Minecraft Java ou Bedrock répond, son MOTD, sa version et ses joueurs. Cherche un pseudo pour son skin en 3D et sa cape. API publique et gratuite."
   canonical="/"
+  discord={{
+    title: 'MCInfo',
+    buttons: [
+      { label: 'Serveurs', url: '/servers' },
+      { label: 'Skins', url: '/skins' },
+      { label: 'Capes', url: '/capes' },
+      { label: 'Outils', url: '/tools' },
+      { label: 'API', url: '/docs' },
+    ],
+  }}
   jsonLd={{
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'MCInfo',
-    url: 'https://mcinfo.ascencia.re',
-    description: 'Statut serveur Minecraft, skin viewer 3D et API ouverte.',
+    url: SITE_URL,
+    description: 'Statut des serveurs Minecraft, skins en 3D, capes officielles et API publique.',
     potentialAction: {
       '@type': 'SearchAction',
-      target: 'https://mcinfo.ascencia.re/player/{search_term_string}',
-      'query-input': 'required name=search_term_string'
-    }
+      target: `${SITE_URL}/player/{search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
   }}
 />
 
-<HeroBleed
-  eyebrow="Minecraft Intelligence"
-  title="Serveurs, joueurs, skins. Tout en un."
-  description="Statut en temps réel, MOTD visuel, statistiques de joueurs et explorer de skins Minecraft."
-  image="/images/hero/hero-main-v01.png"
-  primaryLabel="Voir un serveur"
-  primaryHref="/server/play.hypixel.net"
-  secondaryLabel="Explorer les skins"
-  secondaryHref="/skins"
-/>
-
-<main class="page">
-  <section class="lookup-panel section-strip">
-    <SectionHeading
-      title="Lookup rapide"
-      description="Entre une adresse de serveur ou un pseudo joueur pour ouvrir la fiche détaillée."
-    />
-
-    <form class="lookup-form" onsubmit={submitLookup}>
-      <TogglePills options={lookupModeOptions} bind:value={mode} name="lookup-mode-home" ariaLabel="Mode lookup" />
-      <SearchInputRow
-        bind:value={identifier}
-        placeholder={mode === 'server'
-          ? 'play.hypixel.net ou 172.65.128.35:25565'
-          : 'Notch, Dream ou UUID'}
-        actionLabel="Analyser"
-      />
-    </form>
+<main>
+  <section class="hero">
+    <div class="scene" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="intro">
+        <h1>Statut des serveurs et skins Minecraft</h1>
+        <p class="lead">
+          Entre l’adresse d’un serveur Java ou Bedrock : tu vois s’il répond, son MOTD, sa version et ses joueurs.
+          Entre un pseudo : son skin en 3D et sa cape.
+        </p>
+        <form class="search-form search" role="search" onsubmit={search}>
+          <label class="field">
+            <Icon name="search" />
+            <span class="sr-only">Adresse de serveur ou pseudo</span>
+            <input bind:value={query} placeholder="play.hypixel.net ou Notch" autocomplete="off" spellcheck="false" />
+          </label>
+          <button class="btn btn-primary btn-lg" type="submit">Rechercher</button>
+        </form>
+        <p class="examples">
+          Exemples :
+          <a href="/server/play.hypixel.net">play.hypixel.net</a>
+          <a href="/player/PedroKarim64">PedroKarim64</a>
+          <a href="/server/2b2t.org">2b2t.org</a>
+        </p>
+        {#if showcase?.online && showcase.players}
+          <p class="live">
+            <span class="status online">Hypixel</span>
+            {nf.format(showcase.players.online)} joueurs en ligne à l’instant
+          </p>
+        {/if}
+      </div>
+      <SkinCarousel players={data.popularPlayers} apiBase={data.apiBase} />
+    </div>
   </section>
 
-  <!-- Skins populaires -->
-  <section class="section-strip">
-    <SectionHeading title="Skins populaires" description="Les skins les plus recherchés — rendus 3D en temps réel.">
-      <GameChip slot="right" label="Voir tout →" href="/skins" />
-    </SectionHeading>
+<div class="page">
+  {#if data.popularServers.length}
+    <section class="page-section">
+      <div class="section-head">
+        <h2>Serveurs les plus consultés</h2>
+        <a class="link" href="/servers">Tous les serveurs</a>
+      </div>
+      <div class="mp-list">
+        {#each data.popularServers as server}
+          {@const live = data.live[server.address.toLowerCase()]}
+          <McServerRow
+            name={server.address}
+            href="/server/{encodeURIComponent(server.address)}"
+            favicon={live?.favicon ?? server.favicon}
+            motdHtml={live?.motd?.html ?? server.motd_html}
+            online={live?.online ? live.players?.online : null}
+            max={live?.online ? live.players?.max : null}
+            side={server.version_name?.replace(/§./g, '')}
+            latency={live ? (live.online ? (live.latency_ms ?? null) : false) : null}
+          />
+        {/each}
+      </div>
+    </section>
+  {/if}
 
-    <div class="home-skin-grid">
-      {#each displaySkins as skin, i}
-        <SkinTile
-          username={skin.username}
-          rank={i + 1}
-          image={render3dUrl(skin.username)}
-          href={`/player/${encodeURIComponent(skin.username)}`}
-          tag={skin.tag}
-        />
+  {#if data.recentPlayers.length}
+    <section class="page-section">
+      <div class="section-head">
+        <h2>Vus récemment</h2>
+        <a class="link" href="/skins">Tous les joueurs</a>
+      </div>
+      <SkinGrid players={data.recentPlayers} apiBase={data.apiBase} />
+    </section>
+  {/if}
+
+  <section class="page-section panel capes">
+    <div>
+      <h2>Les {CAPES_CATALOG.length} capes officielles</h2>
+      <p class="muted">De la cape Mojang de 2010 aux capes des dernières mises à jour, avec leur date de sortie et le nombre de joueurs qui les portent.</p>
+      <a class="btn" href="/capes"><Icon name="flag" />Voir les capes</a>
+    </div>
+    <ul class="cape-strip">
+      {#each newestCapes as cape}
+        <li>
+          <img src="/images/skins/capes/3d/{cape.id}.webp" alt="" width="150" height="200" loading="lazy" />
+          <span>{cape.name}</span>
+        </li>
       {/each}
-    </div>
+    </ul>
   </section>
 
-  <!-- Serveurs populaires -->
-  <section class="section-strip">
-    <SectionHeading title="Serveurs populaires" description="Statut en direct avec MOTD visuel et couleurs Minecraft.">
-      <GameChip slot="right" label="Voir tout →" href="/servers" />
-    </SectionHeading>
-
-    <div class="home-server-grid">
-      {#each displayServers as srv}
-        <a class="home-srv-card" href={`/server/${encodeURIComponent(srv.address)}`}>
-          <div class="home-srv-head">
-            <p class="home-srv-name">{srv.name}</p>
-            <span class="home-srv-edition">{srv.edition}</span>
-          </div>
-          <p class="home-srv-address">{srv.address}</p>
-          {#if srv.motd}
-            <div class="home-srv-motd">
-              <MotdBlock html={srv.motd} />
-            </div>
-          {/if}
-          {#if srv.stats}
-            <p class="home-srv-stats">{srv.stats}</p>
-          {/if}
-          <span class="home-srv-cta">Voir le statut →</span>
-        </a>
+  <section class="page-section">
+    <div class="section-head">
+      <div>
+        <h2>{TOOLS.length} outils pour Minecraft</h2>
+        <p>Dans le navigateur, sans compte. Ce que tu crées s’exporte en commande, en image ou en fichier.</p>
+      </div>
+      <a class="link" href="/tools">Tous les outils</a>
+    </div>
+    <ul class="tools">
+      {#each TOOLS as tool}
+        <li>
+          <a href={tool.href}>
+            <img src={tool.image} alt="" width="48" height="48" loading="lazy" />
+            <span><b>{tool.name}</b><span>{tool.description}</span></span>
+          </a>
+        </li>
       {/each}
-    </div>
+    </ul>
   </section>
 
-  <!-- Tools CTA -->
-  <section class="tools-cta">
-    <div class="tools-cta-icons" aria-hidden="true">
-      <img src="/images/ui/tool-skin-editor-v01.png" alt="" width="72" height="72" loading="lazy" />
-      <img src="/images/ui/tool-motd-editor-v01.png" alt="" width="72" height="72" loading="lazy" />
-      <img src="/images/ui/tool-banner-designer-v01.png" alt="" width="72" height="72" loading="lazy" />
-      <img src="/images/ui/tool-seed-map-v01.png" alt="" width="72" height="72" loading="lazy" />
-      <img src="/images/ui/tool-enchantment-calculator-v01.png" alt="" width="72" height="72" loading="lazy" />
-      <img src="/images/ui/tool-command-generator-v01.png" alt="" width="72" height="72" loading="lazy" />
+  <section class="page-section api">
+    <div>
+      <h2>API publique</h2>
+      <p class="muted">
+        Les mêmes données en JSON, sans clé : statut d’un serveur, profil d’un joueur, rendus 2D et 3D des skins,
+        image de statut à intégrer.
+      </p>
+      <a class="btn" href="/docs"><Icon name="code" />Lire la documentation</a>
     </div>
-    <h3 class="tools-cta-title">12 outils gratuits pour Minecraft</h3>
-    <p class="tools-cta-desc">Éditeurs de skin, MOTD, bannières, calculateurs d'enchantements, seed map et plus encore.</p>
-    <a class="tools-cta-btn" href="/tools">
-      Explorer les outils
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-    </a>
+    <pre class="sunken"><code><span class="faint">$</span> curl {SITE_URL}/api/v1/server/{data.showcase}
+{#if showcase?.online}
+{`{
+  "online": true,
+  "players": { "online": ${showcase.players?.online ?? 0}, "max": ${showcase.players?.max ?? 0} },
+  "latency_ms": ${showcase.latency_ms ?? 0},
+  …
+}`}{/if}</code></pre>
   </section>
+
+  <section class="page-section">
+    <div class="section-head">
+      <div>
+        <h2>Nos autres projets Minecraft</h2>
+        <p>Faits par la même équipe, libres et gratuits.</p>
+      </div>
+    </div>
+    <div class="projects">
+      <article class="panel project">
+        <img class="shot" src="/images/projects/menu-forge.webp" alt="L’éditeur de Menu Forge, avec un inventaire de boutique en cours de dessin" width="1280" height="800" loading="lazy" />
+        <h3>Menu Forge</h3>
+        <p class="muted">
+          Un studio pour dessiner des inventaires Minecraft custom au pixel près, puis les ouvrir en jeu, sur Java
+          (plugin Paper) comme sur Bedrock. 22 exemples pour démarrer.
+        </p>
+        <div class="row">
+          <a class="btn btn-primary" href="https://pedrokarim.github.io/menu-forge/">Voir Menu Forge</a>
+          <a class="btn" href="https://github.com/pedrokarim/menu-forge"><Icon name="github" />Code source</a>
+        </div>
+      </article>
+      <article class="panel project">
+        <img class="mcrs" src="/images/projects/mc-rs.webp" alt="MC-RS" width="536" height="184" loading="lazy" />
+        <h3>MC-RS</h3>
+        <p class="muted">
+          Un serveur Minecraft Bedrock écrit en Rust : génération de monde, survie complète, créatures, 65 commandes
+          et plugins en Lua.
+        </p>
+        <p class="facts-line">
+          <span>Protocole <b>2169</b> (Bedrock 1.26.45)</span>
+          <span><b>1 165</b> tests</span>
+          <span>Licence <b>MIT</b></span>
+        </p>
+        <div class="row">
+          <a class="btn" href="https://pedrokarim.github.io/mc-rs/">Voir MC-RS</a>
+          <a class="btn" href="https://github.com/pedrokarim/mc-rs"><Icon name="github" />Code source</a>
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
 </main>
 
 <style>
-  /* ── Skins grid ── */
-  .home-skin-grid {
+  /* Le décor du jeu derrière le haut de page : coucher de soleil en sombre, plein jour en clair.
+     Le texte reste sur le fond plein du site ; le décor ne se montre qu'à droite, derrière le
+     carrousel, et zoome lentement (Ken Burns). */
+  .hero {
+    --intro: 540px;
+    --intro-end: calc((100% - var(--page)) / 2 + var(--intro));
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: url('/images/hero/home-dusk.webp') 50% 62% / cover no-repeat;
+    transform-origin: 72% 58%;
+    animation: drift 48s ease-in-out infinite alternate;
+  }
+
+  :global([data-theme='light']) .scene {
+    background-image: url('/images/hero/home-day.webp');
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(
+        90deg,
+        var(--bg) 0,
+        var(--bg) calc(var(--intro-end) + 24px),
+        color-mix(in srgb, var(--bg) 70%, transparent) calc(var(--intro-end) + 140px),
+        transparent calc(var(--intro-end) + 400px)
+      ),
+      linear-gradient(180deg, transparent 0, transparent 72%, var(--bg) 100%);
+  }
+
+  @keyframes drift {
+    from {
+      transform: scale(1.04) translate3d(0, 0, 0);
+    }
+    to {
+      transform: scale(1.14) translate3d(-2%, -1.5%, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scene {
+      animation: none;
+    }
+  }
+
+  .hero-inner {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.74rem;
+    grid-template-columns: minmax(0, var(--intro)) minmax(0, 1fr);
+    gap: var(--s6);
+    align-items: center;
+    width: var(--page);
+    min-height: 600px;
+    margin: 0 auto;
+    padding: var(--s5) 0 var(--s6);
   }
 
-  :global(.home-skin-grid .skin-card img) {
-    aspect-ratio: 1 / 1;
-    background: linear-gradient(180deg, #e8f0f7 0%, #d4e4f0 100%);
+  .live {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--s2);
+    margin-top: var(--s4);
+    color: var(--muted);
+    font-size: 0.95rem;
   }
 
-  @media (max-width: 980px) {
-    .home-skin-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  .lead {
+    margin-top: var(--s3);
   }
 
-  @media (max-width: 600px) {
-    .home-skin-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .search {
+    margin-top: var(--s5);
   }
 
-  /* ── Servers grid ── */
-  .home-server-grid {
+  .search .field {
+    min-height: 52px;
+    font-size: 1.05rem;
+  }
+
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--s3);
+    margin-top: var(--s3);
+    color: var(--faint);
+    font-size: 0.95rem;
+  }
+
+  .examples a {
+    color: var(--muted);
+  }
+
+  .cape-strip,
+  .tools {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .capes {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: var(--s5);
+    align-items: center;
+    padding: var(--s4);
+  }
+
+  .capes p {
+    margin: var(--s2) 0 var(--s3);
+  }
+
+  .cape-strip {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: var(--s2);
+  }
+
+  .cape-strip li {
+    min-width: 0;
+    text-align: center;
+  }
+
+  .cape-strip img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Le nom passe à la ligne plutôt que d'être coupé : pas d'infobulle au doigt. */
+  .cape-strip span {
+    display: block;
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .tools {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.74rem;
+    gap: 2px var(--s4);
   }
 
-  .home-srv-card {
+  .tools a {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 12px;
+    /* En haut : les titres d’une même rangée restent alignés quel que soit le texte. */
+    align-items: start;
+    padding: 10px 8px;
+    border: 2px solid transparent;
     text-decoration: none;
+  }
+
+  .tools a:hover {
+    background: var(--panel);
+    border-color: var(--edge);
+    box-shadow: var(--bevel-panel);
+  }
+
+  .tools img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+  }
+
+  .tools b {
+    display: block;
+    color: var(--ink-strong);
+  }
+
+  .tools span span {
+    display: block;
+    color: var(--faint);
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+
+  .api {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: var(--s5);
+    align-items: start;
+  }
+
+  .api p {
+    margin: var(--s2) 0 var(--s3);
+  }
+
+  .api pre {
+    margin: 0;
+    padding: var(--s3);
+    overflow-x: auto;
+    overflow-y: hidden;
+    color: var(--ink);
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  .projects {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--s4);
+    align-items: start;
+  }
+
+  .project {
+    display: grid;
+    gap: var(--s3);
+    padding: var(--s4);
+  }
+
+  .project .shot {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 2px solid var(--edge);
+  }
+
+  .project .mcrs {
+    width: auto;
+    height: 88px;
+    justify-self: start;
+  }
+
+  .facts-line {
     display: flex;
-    flex-direction: column;
-    gap: 0.26rem;
-    border-radius: 10px;
-    border: 1px solid rgba(84, 126, 181, 0.22);
-    background: rgba(255, 255, 255, 0.2);
-    padding: 0.82rem 0.88rem;
-    transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    flex-wrap: wrap;
+    gap: 4px var(--s4);
+    color: var(--muted);
+    font-size: 0.9rem;
   }
 
-  .home-srv-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(84, 139, 206, 0.72);
-    box-shadow: 0 10px 20px rgba(21, 61, 96, 0.15);
-    background: rgba(255, 255, 255, 0.34);
+  .facts-line b {
+    color: var(--ink-strong);
   }
 
-  .home-srv-head {
+  .row {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: var(--s2);
   }
 
-  .home-srv-name {
-    margin: 0;
-    color: #0e3555;
-    font-family: 'Teko', 'Chakra Petch', sans-serif;
-    font-size: 1.45rem;
-    font-weight: 600;
-    line-height: 0.95;
-  }
+  @media (max-width: 1000px) {
+    .cape-strip {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 
-  .home-srv-edition {
-    flex-shrink: 0;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #1e4b71;
-    background: rgba(204, 224, 241, 0.95);
-    border: 1px solid rgba(70, 113, 166, 0.3);
-    border-radius: 999px;
-    padding: 0.1em 0.5em;
-  }
-
-  .home-srv-address {
-    margin: 0;
-    color: var(--ink-2);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
-  }
-
-  .home-srv-motd {
-    flex: 1;
-    margin-top: 0.2rem;
-  }
-
-  .home-srv-stats {
-    margin: 0;
-    font-size: 0.72rem;
-    color: var(--ink-2);
-    font-weight: 600;
-  }
-
-  .home-srv-cta {
-    margin-top: 0.3rem;
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: #1a5080;
-    letter-spacing: 0.03em;
-  }
-
-  .home-srv-card:hover .home-srv-cta {
-    color: #0e3a62;
-  }
-
-  @media (max-width: 980px) {
-    .home-server-grid {
+    .tools {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (max-width: 600px) {
-    .home-server-grid {
-      grid-template-columns: 1fr;
+  @media (max-width: 900px) {
+    .hero-inner {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+      gap: var(--s4);
+      padding-top: var(--s4);
+    }
+
+    /* En une colonne, le texte garde le fond plein ; le décor n'apparaît que sous lui. */
+    .hero::before {
+      background: linear-gradient(
+        180deg,
+        var(--bg) 0,
+        var(--bg) calc(100% - 520px),
+        color-mix(in srgb, var(--bg) 55%, transparent) calc(100% - 430px),
+        transparent calc(100% - 340px),
+        transparent 86%,
+        var(--bg) 100%
+      );
+    }
+
+    .scene {
+      background-position: 60% 100%;
     }
   }
 
-  /* ── Tools CTA ── */
-  .tools-cta {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 2.5rem 1.5rem;
-    margin-top: 1rem;
-    border-radius: 16px;
-    border: 1px solid rgba(84, 126, 181, 0.18);
-    background:
-      radial-gradient(ellipse 80% 60% at 50% 120%, rgba(88, 166, 255, 0.10) 0%, transparent 70%),
-      rgba(237, 245, 250, 0.6);
-  }
-
-  .tools-cta-icons {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 1.2rem;
-  }
-
-  .tools-cta-icons img {
-    width: 56px;
-    height: 56px;
-    border-radius: 12px;
-    border: 2px solid rgba(84, 126, 181, 0.2);
-    background: rgba(255, 255, 255, 0.5);
-    object-fit: contain;
-    transition: transform 200ms ease;
-  }
-
-  .tools-cta:hover .tools-cta-icons img:nth-child(odd) {
-    transform: translateY(-3px);
-  }
-
-  .tools-cta:hover .tools-cta-icons img:nth-child(even) {
-    transform: translateY(3px);
-  }
-
-  .tools-cta-title {
-    margin: 0;
-    font-family: 'Teko', sans-serif;
-    font-size: 1.7rem;
-    font-weight: 600;
-    color: var(--ink-0, #0f253a);
-    line-height: 1.15;
-  }
-
-  .tools-cta-desc {
-    margin: 0.35rem 0 0;
-    font-size: 0.88rem;
-    color: var(--ink-2, #5a7894);
-    max-width: 440px;
-    line-height: 1.45;
-  }
-
-  .tools-cta-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 1.2rem;
-    padding: 0.6rem 1.4rem;
-    font-family: inherit;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: #fff;
-    background: linear-gradient(180deg, #4a90d9 0%, #3570b8 100%);
-    border: 1px solid rgba(30, 75, 130, 0.4);
-    border-radius: 10px;
-    text-decoration: none;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.25),
-      0 2px 6px rgba(16, 45, 72, 0.2);
-    transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
-  }
-
-  .tools-cta-btn:hover {
-    background: linear-gradient(180deg, #5a9de3 0%, #407cc4 100%);
-    transform: translateY(-2px);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.25),
-      0 6px 16px rgba(16, 45, 72, 0.22);
-  }
-
-  .tools-cta-btn:active {
-    transform: translateY(0);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      0 1px 3px rgba(16, 45, 72, 0.15);
-  }
-
-  @media (max-width: 600px) {
-    .tools-cta-icons img {
-      width: 44px;
-      height: 44px;
+  @media (max-width: 760px) {
+    .capes,
+    .api,
+    .projects {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .tools-cta-icons {
-      gap: 6px;
+    .tools {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

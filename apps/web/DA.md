@@ -1,66 +1,102 @@
-# DA MCInfo (v2 - Chunklock Direction)
+# DA MCInfo  Anthracite et or
 
-## 1) Intent
+Direction visuelle du site depuis décembre 2026. Elle reprend l’interface du jeu (boutons en
+relief, cases d’inventaire, liste multijoueur) sur un fond anthracite, avec l’or pour seul
+accent. Les jetons vivent dans `src/app.css`  ce fichier dit comment s’en servir.
 
-DA originale inspiree de portails Minecraft type Chunklock:
+## Thèmes
 
-- Header compact style arcade (onglets + CTA serveur)
-- Hero media impactant avec vignette (look "gaming homepage")
-- Panneaux data lisibles et coherents (server, skin, player)
-- Palette noir/bleu + accent or pour les actions primaires
+Deux thèmes, sombre par défaut, clair au choix. Le bouton de l’en-tête bascule
+`data-theme` sur `<html>` et garde le choix dans le navigateur. Chaque couleur passe par un jeton
+défini dans les deux thèmes  aucune valeur écrite en dur dans un composant, sauf ce qui imite le
+jeu (`--mc-list`, `--mc-slot`), identique dans les deux thèmes.
 
-## 2) Visual DNA
+## Couleurs
 
-- Univers: game portal, pas dashboard bureautique
-- Contraste: fond noir profond + surfaces bleu nuit
-- Accent: bleu froid pour navigation, or chaud pour CTA
-- Tone: premium mais direct, orientee action et lookup rapide
+| Rôle | Jetons |
+|---|---|
+| Fond de page et quadrillage | `--bg`, `--grid-line` |
+| Surfaces | `--panel`, `--raised`, `--sunken`, `--field`, `--hover` |
+| Bords et séparateurs | `--edge`, `--divider` |
+| Texte | `--ink-strong` (titres), `--ink`, `--muted`, `--faint` |
+| Boutons | `--btn`, `--btn-hover`, `--btn-ink`, reliefs `--btn-hi` et `--btn-lo` |
+| Accent or | `--accent` (texte), `--accent-btn` et `--accent-btn-hover` (bouton principal), `--selected` |
+| États | `--ok`, `--warn`, `--bad`, `--info` |
+| Raretés des capes | `--rarity-common`, `--rarity-uncommon`, `--rarity-rare`, `--rarity-epic` |
 
-## 3) Design Tokens
+L’or ne sert qu’aux actions principales, à l’élément actif d’un groupe et aux liens qu’on doit
+voir. En thème clair, `--accent` est un brun doré  l’or vif n’atteint pas le contraste sur fond
+clair.
 
-Source unique: `apps/web/src/app.css` (`:root`).
+## Fond
 
-- Fonds: `--bg-0`, `--bg-1`, `--bg-2`
-- Surfaces: `--surface-0`, `--surface-1`, `--surface-soft`
-- Texte: `--text-0`, `--text-1`, `--text-2`
-- Bleu UI: `--blue-0`, `--blue-1`
-- Or CTA: `--gold-0`, `--gold-1`
-- Etats: `--ok`, `--danger`
-- Structure: `--radius-*`, `--shadow-*`, `--layout-width`
+Aucune page n’a de fond uni.
 
-## 4) Typography
+- Tout le site porte le quadrillage de 32 px du canevas de Menu Forge (`body`, jeton
+  `--grid-line`).
+- Les pages intérieures ont en plus, sous l’en-tête, une scène du jeu fondue vers la gauche et
+  vers le bas, avec une lueur dorée (`.backdrop`, posé par `+layout.svelte`). Crépuscule en
+  sombre, jour en clair (`--backdrop-scene`, `--backdrop-opacity`, `--backdrop-glow`). La scène
+  disparaît sous 760 px, la lueur reste.
+- Pas de scène sur l’accueil, qui a sa propre image en tête, ni sur l’admin et les pages
+  d’erreur.
 
-- Police principale: `Chakra Petch` + `Rajdhani`
-- Titres: gros, denses, tracking legerement positif
-- Labels/meta: uppercase fin + contraste secondaire
+Le texte ne se pose jamais directement sur la grille ou la scène  il vit dans un `.panel` ou
+dans la colonne de la page, dont le fond est plein là où il le faut.
 
-## 5) Component Contract
+## Relief
 
-- Header: `.topbar`, `.topnav`, `.nav-link`, `.nav-link.cta`
-- Hero: `.hero`, `.hero-copy`, `.hero-media`, `.hero-overlay`
-- Surface standard: `.surface`
-- Form controls: `.input`, `.select`, `.mode-switch`
-- Actions: `.btn-primary`, `.btn-secondary`, `.chip`
-- Data cards: `.card`, `.card-head`, `.card-body`, `.kv`
-- Status badges: `.status.neutral|online|offline|loading`
+Les volumes imitent les blocs du jeu, par des ombres internes de 2 px 
+`--bevel-raised` (bouton), `--bevel-pressed` (bouton enfoncé ou actif), `--bevel-panel`
+(panneau), `--bevel-sunken` (champ, zone creuse), `--bevel-accent` (bouton or), `--bevel-slot`
+(case d’inventaire). Pas d’ombre floue, pas de coins arrondis, pas de barre colorée décorative
+autour d’un bloc.
 
-## 6) Page Grammar
+## Typographie
 
-- Etage 1: hero (message + media)
-- Etage 2: bloc interaction (lookup / filtres)
-- Etage 3: cartes data (stats, MOTD, renders, meta)
-- Footer court, meme ton visuel que le header
+- `--font-ui` (Atkinson Hyperlegible) pour tout le texte.
+- `--font-display` (Pixelify Sans) pour les titres de page et de section.
+- `--font-mc` (police Minecraft) seulement pour ce qui s’affiche dans le jeu  MOTD, noms,
+  aperçus de commandes.
+- `--font-code` seulement pour du vrai code  URL d’API, exemples curl, commandes à copier.
 
-## 7) Route Mapping
+Étiquettes en casse normale, jamais en capitales espacées. Typographie française dans tous les
+textes  guillemets « , espace insécable avant `: ; ! ? %`, apostrophe ’.
 
-- `/`: hero accueil + lookup unifie + spotlight
-- `/server/[address]`: hero serveur + snapshot + MOTD visual
-- `/skins`: hero skin + recherche + galerie
-- `/player/[username]`: hero joueur + details + rendus
+## Espacement et mise en page
 
-## 8) Rules
+Une seule échelle  `--s1` 4 px, `--s2` 8 px, `--s3` 16 px, `--s4` 24 px, `--s5` 32 px,
+`--s6` 48 px, `--s7` 72 px. La colonne de page fait `--page` (1 180 px au plus). Grilles en
+`minmax(0, 1fr)`, `min-width: 0` sur les enfants de flex et de grille qui tronquent du texte.
 
-- Pas de nouvelle couleur hors tokens
-- Tous les CTA primaires doivent rester sur le style `.btn-primary` ou `.nav-link.cta`
-- Toute nouvelle section commence par `surface` ou `hero` (pas de bloc non cadre)
-- Les backgrounds images doivent rester Minecraft voxel lisibles
+Largeurs vérifiées  390, 1 024 et 1 440 px, dans les deux thèmes.
+
+## Composants de base
+
+Classes globales de `app.css` 
+
+- `.page`, `.page-section`  colonne et rythme vertical d’une page.
+- `.panel`, `.sunken`  surfaces en relief et en creux.
+- `.btn`, `.btn-primary`, `.btn-sm`, `.btn-icon`, `.seg` (groupe de boutons dont un est actif,
+  `aria-pressed`).
+- `.input`, `.label`, `.tool-panel` (bloc de réglages d’un outil).
+- `.crumbs`  fil d’Ariane.
+
+Composants Svelte  `PageHeader` (titre, fil d’Ariane et chapeau de chaque page intérieure),
+`McServerRow` (ligne de serveur de la liste multijoueur), `SkinGrid`, `CapeCard`, `Modal`,
+`CopyButton`, `Icon`.
+
+## Icônes et images
+
+- Les icônes viennent de Pixelarticons, par `Icon.svelte`, et jamais de Lucide.
+- Les images d’outils et les scènes viennent du jeu ou sont dessinées en pixel art au même
+  grain  aucune image générée posée telle quelle.
+
+## Pages
+
+- Accueil  scène en tête avec la recherche, serveurs les plus consultés, joueurs vus
+  récemment, capes, outils, API, puis Menu Forge et MC-RS.
+- Pages de liste (serveurs, joueurs, capes, outils)  `PageHeader`, puis le contenu.
+- Pages de détail (serveur, joueur)  pas de grande image en tête  l’en-tête montre l’objet
+  lui-même (icône et MOTD du serveur, rendu du skin).
+- Outils  réglages à gauche, résultat au centre, sorties à copier ou à télécharger à droite.

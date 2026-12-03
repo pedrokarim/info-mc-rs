@@ -187,16 +187,31 @@ export function capeDrawRect(x0: number, y0: number, x1: number, y1: number, col
 }
 
 // ── Import / Export ────────────────────────────────────────────────
+/**
+ * Facteur d'agrandissement d'une cape : 1 pour un 64 × 32, 2 pour un 128 × 64. Les capes
+ * OptiFine n'ont que le cadre utile, 46 × 22 (92 × 44 en double) : on mesure alors la hauteur.
+ */
+function capeScale(img: HTMLImageElement): number {
+  if (img.width === img.height * 2) return Math.max(1, img.width / CAPE_DIMS.w);
+  return Math.max(1, Math.round(img.height / 22));
+}
+
+/**
+ * Charge une cape à sa taille réelle, ramenée à l'échelle 1, en haut à gauche du canevas :
+ * étirée sur 64 × 32, une cape OptiFine déplaçait toutes ses faces. L'état d'avant part dans
+ * l'historique, pour qu'un import se défasse.
+ */
 export function loadFromImage(img: HTMLImageElement) {
   const canvas = document.createElement('canvas');
   canvas.width = capeState.width;
   canvas.height = capeState.height;
   const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, capeState.width, capeState.height);
-  ctx.drawImage(img, 0, 0, capeState.width, capeState.height);
+  ctx.imageSmoothingEnabled = false;
+  const scale = capeScale(img);
+  ctx.drawImage(img, 0, 0, Math.round(img.width / scale), Math.round(img.height / scale));
   const imgData = ctx.getImageData(0, 0, capeState.width, capeState.height);
-  capeState.pixels.set(imgData.data);
   pushHistory();
+  capeState.pixels.set(imgData.data);
   markDirty();
 }
 

@@ -1,57 +1,36 @@
 <script lang="ts">
+  /**
+   * Le MOTD tel que le jeu l'affiche : police du jeu sur le fond de la liste multijoueur (la classe
+   * `.motd` de app.css, comme les lignes de McServerRow). Les couleurs viennent du HTML rendu.
+   */
   interface Props {
     html?: string;
     fallback?: string;
   }
 
-  let { html = '', fallback = 'No MOTD' }: Props = $props();
+  let { html = '', fallback = 'Aucun MOTD' }: Props = $props();
 </script>
 
-<div class="motd-frame">
-  <div class="motd-inner">
-    {#if html}
-      {@html html}
-    {:else}
-      <span class="motd-fallback">{fallback}</span>
-    {/if}
-  </div>
+<div class="motd motd-block">
+  {#if html}
+    {@html html}
+  {:else}
+    <span class="motd-fallback">{fallback}</span>
+  {/if}
 </div>
 
 <style>
-  .motd-frame {
-    background: #2b2b2b;
-    border: 2px solid #1a1a1a;
-    border-radius: 6px;
-    padding: 2px;
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-      0 2px 8px rgba(0, 0, 0, 0.3);
+  .motd-block {
+    min-width: 0;
     overflow: hidden;
+    /* Ombre portée du texte dans le jeu : un pixel de police (2 px à cette taille), noir à 55 %. */
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
   }
 
-  .motd-inner {
-    background:
-      linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)),
-      url('/images/ui/mc_dirt.jpg');
-    background-size: auto, 128px 128px;
-    background-repeat: repeat;
-    image-rendering: pixelated;
-    padding: 10px 14px;
-    font-family: 'Minecraft', 'JetBrains Mono', 'Courier New', monospace;
-    font-size: 0.78rem;
-    line-height: 1.5;
-    color: #aaaaaa;
-    white-space: pre-wrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
-    text-align: center;
-  }
-
-  /* Minecraft obfuscated text animation */
-  .motd-inner :global(.mc-obfuscated) {
-    animation: mc-scramble 100ms infinite;
+  /* Texte « obfusqué » du jeu (§k) : il clignote au lieu de changer de caractères. */
+  .motd-block :global(.mc-obfuscated) {
     display: inline-block;
+    animation: mc-scramble 100ms infinite;
   }
 
   @keyframes mc-scramble {
@@ -61,7 +40,6 @@
   }
 
   .motd-fallback {
-    color: #999999;
-    font-style: italic;
+    opacity: 0.7;
   }
 </style>

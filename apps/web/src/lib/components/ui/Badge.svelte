@@ -1,50 +1,38 @@
 <script lang="ts">
+  /** Étiquette d'état : le `.status` de app.css, un petit carré et un mot, dans la couleur du sens. */
   type Variant = 'default' | 'success' | 'warning' | 'danger' | 'info';
   type Size = 'sm' | 'md';
 
   let { label, variant = 'default', size = 'md' }: { label: string; variant?: Variant; size?: Size } = $props();
+
+  const colors: Record<Variant, string> = {
+    default: 'var(--muted)',
+    success: 'var(--ok)',
+    warning: 'var(--warn)',
+    danger: 'var(--bad)',
+    info: 'var(--info)',
+  };
 </script>
 
-<span class="badge badge--{variant} badge--{size}">{label}</span>
+<span class="status badge badge--{size}" style="color: {colors[variant]}">{label}</span>
 
 <style>
   .badge {
-    display: inline-flex;
-    align-items: center;
-    border-radius: 999px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     white-space: nowrap;
-    line-height: 1;
+    line-height: 1.3;
   }
 
-  .badge--md { font-size: 0.7rem; padding: 0.22em 0.6em; }
-  .badge--sm { font-size: 0.6rem; padding: 0.18em 0.5em; }
+  .badge--md {
+    font-size: 0.88rem;
+  }
 
-  .badge--default {
-    background: rgba(84, 126, 181, 0.15);
-    color: var(--ink-1, #2d4a65);
-    border: 1px solid rgba(84, 126, 181, 0.25);
+  .badge--sm {
+    gap: var(--s1);
+    font-size: 0.8rem;
   }
-  .badge--success {
-    background: rgba(22, 154, 96, 0.12);
-    color: var(--ok, #169a60);
-    border: 1px solid rgba(22, 154, 96, 0.25);
-  }
-  .badge--warning {
-    background: rgba(210, 153, 34, 0.12);
-    color: #b8860b;
-    border: 1px solid rgba(210, 153, 34, 0.25);
-  }
-  .badge--danger {
-    background: rgba(184, 59, 59, 0.12);
-    color: var(--danger, #b83b3b);
-    border: 1px solid rgba(184, 59, 59, 0.25);
-  }
-  .badge--info {
-    background: rgba(94, 144, 255, 0.12);
-    color: var(--blue-0, #5e90ff);
-    border: 1px solid rgba(94, 144, 255, 0.25);
+
+  .badge--sm::before {
+    width: 8px;
+    height: 8px;
   }
 </style>

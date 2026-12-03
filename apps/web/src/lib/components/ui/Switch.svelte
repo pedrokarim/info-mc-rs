@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Interrupteur : un rail creusé, une poignée carrée en relief qui passe à droite, rail or quand il est actif. */
   let {
     checked = $bindable(false),
     label = '',
@@ -34,11 +35,16 @@
   .switch {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--s2);
+    min-width: 0;
     cursor: pointer;
     user-select: none;
   }
-  .switch.disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .switch.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 
   .switch-input {
     position: absolute;
@@ -49,43 +55,42 @@
 
   .switch-track {
     position: relative;
-    width: 36px;
-    height: 20px;
-    border-radius: 999px;
-    background: rgba(84, 126, 181, 0.25);
-    border: 1.5px solid rgba(84, 126, 181, 0.35);
-    transition: background 160ms ease, border-color 160ms ease;
-    flex-shrink: 0;
+    flex: none;
+    width: 48px;
+    height: 24px;
+    border: 2px solid var(--edge);
+    background: var(--field);
+    box-shadow: var(--bevel-sunken);
+    transition: background-color var(--ease);
   }
 
   .switch-track.checked {
-    background: var(--blue-0, #5e90ff);
-    border-color: var(--blue-1, #345fcd);
+    background: var(--accent-btn);
   }
 
   .switch-thumb {
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-    transition: transform 160ms ease;
+    top: 0;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--edge);
+    background: var(--btn);
+    box-shadow: var(--bevel-raised);
   }
 
   .switch-track.checked .switch-thumb {
-    transform: translateX(16px);
+    left: auto;
+    right: 0;
   }
 
   .switch-label {
-    font-size: 0.85rem;
-    color: var(--ink-0, #0f253a);
+    min-width: 0;
+    color: var(--ink);
   }
 
   .switch-input:focus-visible + .switch-track {
-    outline: 2px solid rgba(94, 144, 255, 0.6);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 </style>

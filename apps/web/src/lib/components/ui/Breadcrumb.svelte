@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Fil d'Ariane : la classe `.crumbs` de app.css, en liste ordonnée. */
   type Crumb = { label: string; href?: string };
 
   let {
@@ -10,8 +11,8 @@
   } = $props();
 </script>
 
-<nav class="breadcrumb" aria-label="Breadcrumb">
-  <ol>
+<nav class="breadcrumb" aria-label="Fil d’Ariane">
+  <ol class="crumbs">
     {#each items as item, i}
       <li>
         {#if item.href && i < items.length - 1}
@@ -28,32 +29,20 @@
 </nav>
 
 <style>
-  .breadcrumb ol {
-    display: flex;
+  .crumbs {
     align-items: center;
-    gap: 0.3rem;
-    list-style: none;
     margin: 0;
     padding: 0;
-    flex-wrap: wrap;
+    list-style: none;
   }
 
-  .breadcrumb a {
-    font-size: 0.8rem;
-    color: var(--blue-0, #5e90ff);
-    text-decoration: none;
-    transition: color 100ms;
+  .crumbs li {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
-  .breadcrumb a:hover { text-decoration: underline; }
 
   .current {
-    font-size: 0.8rem;
-    color: var(--ink-1, #2d4a65);
-    font-weight: 600;
-  }
-
-  .sep {
-    font-size: 0.72rem;
-    color: var(--ink-2, #5a7894);
+    color: var(--ink);
+    font-weight: 700;
   }
 </style>

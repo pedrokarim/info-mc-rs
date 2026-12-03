@@ -39,7 +39,7 @@
       .then(d => { metrics = d; })
       .catch(() => { error = 'Impossible de charger les métriques'; });
 
-    adminFetch(`/api/v1/admin/analytics/referrals?days=${REFERRAL_DAYS}`, sess.token)
+    adminFetch(`/api/v1/admin/analytics/referrals?days=${REFERRAL_DAYS}`)
       .then(r => {
         if (!r.ok) throw new Error('Erreur serveur');
         return r.json();

@@ -1,8 +1,9 @@
 <script lang="ts">
+  /** Liste clé → valeur : la classe `.kv` de app.css. */
   export let items: Array<{ key: string; value: unknown }> = [];
 
   function formatValue(value: unknown): string {
-    if (value === null || value === undefined || value === '') return 'N/A';
+    if (value === null || value === undefined || value === '') return 'Non renseigné';
     return String(value);
   }
 </script>

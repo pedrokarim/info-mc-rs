@@ -2,7 +2,7 @@
   import type { EditorState } from '$lib/utils/motd';
   import { toLegacy, toJsonComponent, toMiniMessage, DEFAULT_STYLE } from '$lib/utils/motd';
   import type { StyledChar } from '$lib/utils/motd';
-  import Tabs from '$lib/components/ui/Tabs.svelte';
+  import Icon from '$lib/components/ui/Icon.svelte';
   import { captureToolUsed } from '$lib/analytics';
 
   let {
@@ -15,9 +15,9 @@
   let copied = $state(false);
 
   const tabs = [
-    { label: '§ Legacy', value: 'legacy' },
-    { label: '& Ampersand', value: 'ampersand' },
-    { label: 'JSON Component', value: 'json' },
+    { label: 'Codes §', value: 'legacy' },
+    { label: 'Codes &', value: 'ampersand' },
+    { label: 'JSON', value: 'json' },
     { label: 'MiniMessage', value: 'minimessage' },
   ];
 
@@ -59,7 +59,7 @@
       copied = true;
       setTimeout(() => { copied = false; }, 1500);
     } catch {
-      // fallback
+      // Repli pour les navigateurs sans API presse-papiers
       const ta = document.createElement('textarea');
       ta.value = currentExport;
       document.body.appendChild(ta);
@@ -79,82 +79,48 @@
 </script>
 
 <div class="export-panel">
-  <div class="export-header">
-    <span class="export-label">Export</span>
-    <Tabs items={tabs} bind:selected={selectedTab} />
-  </div>
+  <div class="export-head">
+    <div class="seg seg-wrap" role="group" aria-label="Format d’export">
+      {#each tabs as tab (tab.value)}
+        <button
+          type="button"
+          class="btn btn-sm"
+          aria-pressed={selectedTab === tab.value}
+          onclick={() => { selectedTab = tab.value; }}
+        >
+          {tab.label}
+        </button>
+      {/each}
+    </div>
 
-  <div class="code-block">
-    <pre class="code-content">{currentExport || '(vide)'}</pre>
-
-    <button class="copy-btn" onclick={copyToClipboard} aria-label="Copier">
-      {#if copied}
-        Copie !
-      {:else}
-        Copier
-      {/if}
+    <button type="button" class="btn btn-sm" onclick={copyToClipboard}>
+      <Icon name={copied ? 'check' : 'copy'} size={16} />
+      <span>{copied ? 'Copié' : 'Copier le code'}</span>
+      <span class="sr-only" aria-live="polite">{copied ? 'Copié dans le presse-papiers' : ''}</span>
     </button>
   </div>
+
+  <!-- Deux lignes vides donnent encore un retour à la ligne : le message vide se fie au texte réduit. -->
+  <pre class="code-box" class:empty={!currentExport.trim()}>{currentExport.trim() ? currentExport : 'Rien à exporter pour l’instant.'}</pre>
 </div>
 
 <style>
   .export-panel {
+    display: grid;
+    gap: var(--s3);
+    min-width: 0;
+  }
+
+  .export-head {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
   }
 
-  .export-header {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .export-label {
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ink-2, #5a7894);
-  }
-
-  .code-block {
-    position: relative;
-    background: #1a1a2e;
-    border: 2px solid #0d0d1a;
-    border-radius: 8px;
-    padding: 12px 16px;
-    padding-right: 80px;
-    overflow-x: auto;
-  }
-
-  .code-content {
-    font-family: 'Minecraft', 'JetBrains Mono', 'Courier New', monospace;
-    font-size: 0.75rem;
-    line-height: 1.5;
-    color: #e6edf3;
-    margin: 0;
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-
-  .copy-btn {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    padding: 4px 12px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.08);
-    color: #e6edf3;
-    font-family: 'Chakra Petch', sans-serif;
-    font-size: 0.68rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 160ms ease;
-  }
-
-  .copy-btn:hover {
-    background: rgba(255, 255, 255, 0.15);
+  .code-box.empty {
+    color: var(--faint);
+    font-family: var(--font-ui);
   }
 </style>

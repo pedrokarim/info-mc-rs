@@ -3,45 +3,43 @@
 </script>
 
 {#if mapState.hoverActive && mapState.seedValid && mapState.hoverBiome}
-  <div class="tooltip">
+  <div class="tooltip panel">
     <span class="tooltip-biome">{mapState.hoverBiome}</span>
     <span class="tooltip-coords">{mapState.hoverWorldX}, {mapState.hoverWorldZ}</span>
     {#if mapState.hoverIsSlime}
-      <span class="tooltip-slime">Slime Chunk</span>
+      <span class="status" style="color: var(--ok)">Chunk à slimes</span>
     {/if}
   </div>
 {/if}
 
 <style>
+  /* Infobulle posée sur la carte : panneau flottant, il prend l'ombre des menus. */
   .tooltip {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.4rem 0.6rem;
-    background: rgba(0, 0, 0, 0.8);
-    border-radius: 6px;
-    pointer-events: none;
+    top: var(--s2);
+    right: var(--s2);
     z-index: 10;
+    display: grid;
+    gap: var(--s1);
+    max-width: calc(100% - var(--s3));
+    padding: var(--s2) var(--s3);
+    box-shadow: var(--bevel-panel), var(--shadow-pop);
+    pointer-events: none;
   }
 
   .tooltip-biome {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #fff;
+    overflow-wrap: anywhere;
+    color: var(--ink-strong);
+    font-weight: 700;
   }
 
   .tooltip-coords {
-    font-size: 0.72rem;
-    font-family: monospace;
-    color: #aaa;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
   }
 
-  .tooltip-slime {
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: #6de68a;
+  .status {
+    font-size: 0.88rem;
   }
 </style>

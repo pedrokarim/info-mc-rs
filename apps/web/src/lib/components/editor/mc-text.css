@@ -1,0 +1,30 @@
+/*
+ * Le texte du jeu dans les éditeurs de MOTD et de tellraw : ombre portée, texte obfusqué (§k),
+ * gris des textes d'aide. Ce sont des couleurs du jeu, les mêmes dans les deux thèmes.
+ * Chaque composant qui affiche du texte du jeu importe cette feuille.
+ */
+
+.mc-shadow {
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+.mc-hint {
+  color: #808080;
+}
+
+.mc-obfuscated {
+  display: inline-block;
+  animation: mc-scramble 100ms infinite;
+}
+
+@keyframes mc-scramble {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+  }
+}

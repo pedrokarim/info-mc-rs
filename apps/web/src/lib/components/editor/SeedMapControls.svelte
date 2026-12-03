@@ -1,6 +1,7 @@
 <script lang="ts">
   import Select from '$lib/components/ui/Select.svelte';
   import Switch from '$lib/components/ui/Switch.svelte';
+  import Icon from '$lib/components/ui/Icon.svelte';
   import { captureToolUsed } from '$lib/analytics';
   import {
     mapState, setSeed, setVersion, setDimension, setEdition, setCenter, zoomIn, zoomOut,
@@ -47,7 +48,7 @@
     { id: 12, name: 'Portail en ruines',    spriteY: 176, dim: 'overworld' },
     { id: 13, name: 'Cité antique',         spriteY: 704, dim: 'overworld' },
     { id: 14, name: 'Ruines du sentier',    spriteY: 66,  dim: 'overworld' },
-    { id: 15, name: 'Chambre d\'épreuve',   spriteY: 44,  dim: 'overworld' },
+    { id: 15, name: 'Chambre d’épreuve',   spriteY: 44,  dim: 'overworld' },
     { id: 18, name: 'Mine abandonnée',      spriteY: 352, dim: 'overworld' },
     { id: 19, name: 'Donjon',               spriteY: 572, dim: 'overworld' },
     { id: 20, name: 'Puits du désert',      spriteY: 594, dim: 'overworld' },
@@ -86,17 +87,17 @@
   }
 
   const MC_VERSIONS = [
-    { value: '1.21', label: '1.21 — Tricky Trials' },
-    { value: '1.20', label: '1.20 — Trails & Tales' },
-    { value: '1.19', label: '1.19 — The Wild Update' },
-    { value: '1.18', label: '1.18 — Caves & Cliffs II' },
-    { value: '1.17', label: '1.17 — Caves & Cliffs I' },
-    { value: '1.16', label: '1.16 — Nether Update' },
-    { value: '1.15', label: '1.15 — Buzzy Bees' },
-    { value: '1.14', label: '1.14 — Village & Pillage' },
-    { value: '1.13', label: '1.13 — Update Aquatic' },
-    { value: '1.12', label: '1.12 — World of Color' },
-    { value: '1.7',  label: '1.7 — The Update that Changed the World' },
+    { value: '1.21', label: '1.21 (Tricky Trials)' },
+    { value: '1.20', label: '1.20 (Trails & Tales)' },
+    { value: '1.19', label: '1.19 (The Wild Update)' },
+    { value: '1.18', label: '1.18 (Caves & Cliffs II)' },
+    { value: '1.17', label: '1.17 (Caves & Cliffs I)' },
+    { value: '1.16', label: '1.16 (Nether Update)' },
+    { value: '1.15', label: '1.15 (Buzzy Bees)' },
+    { value: '1.14', label: '1.14 (Village & Pillage)' },
+    { value: '1.13', label: '1.13 (Update Aquatic)' },
+    { value: '1.12', label: '1.12 (World of Color)' },
+    { value: '1.7',  label: '1.7 (The Update that Changed the World)' },
   ];
 
   /**
@@ -107,9 +108,11 @@
    * version, l'édition et la dimension suffisent à savoir comment l'outil
    * sert, et ne désignent personne.
    */
-  function emettreUsage(origine: 'saisie' | 'aleatoire') {
+  function trackUsage(origin: 'saisie' | 'aleatoire') {
+    // La clé `origine` et ses valeurs restent telles quelles : les événements déjà enregistrés
+    // les portent.
     captureToolUsed('seed-map', {
-      origine,
+      origine: origin,
       version: mapState.mcVersion,
       edition: mapState.edition,
       dimension: mapState.dimension,
@@ -119,7 +122,7 @@
   function handleSeedSubmit() {
     if (seedInput.trim()) {
       setSeed(seedInput.trim());
-      emettreUsage('saisie');
+      trackUsage('saisie');
     }
   }
 
@@ -152,95 +155,94 @@
     const seed = BigInt(hi) * BigInt(0x100000000) + BigInt(lo >>> 0);
     seedInput = seed.toString();
     setSeed(seedInput);
-    emettreUsage('aleatoire');
+    trackUsage('aleatoire');
   }
 </script>
 
-<aside class="controls">
-  <!-- Seed input -->
+<aside class="controls tool-panel">
+  <!-- Seed -->
   <div class="section">
-    <span class="section-label">Seed</span>
+    <label class="label" for="seed-map-seed">Seed</label>
     <form class="seed-row" onsubmit={(e) => { e.preventDefault(); handleSeedSubmit(); }}>
       <input
+        id="seed-map-seed"
         type="text"
-        class="seed-input"
-        placeholder="12345 ou texte..."
+        class="input"
+        placeholder="12345 ou un texte"
         bind:value={seedInput}
       />
-      <button type="submit" class="btn-go" disabled={!seedInput.trim()}>Go</button>
-      <button type="button" class="btn-dice" onclick={handleRandomSeed} title="Seed aléatoire">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="2" width="20" height="20" rx="3" />
-          <circle cx="8" cy="8" r="1.5" fill="currentColor" />
-          <circle cx="16" cy="8" r="1.5" fill="currentColor" />
-          <circle cx="8" cy="16" r="1.5" fill="currentColor" />
-          <circle cx="16" cy="16" r="1.5" fill="currentColor" />
-          <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-        </svg>
+      <button type="submit" class="btn btn-primary" disabled={!seedInput.trim()}>Afficher</button>
+      <button type="button" class="btn btn-icon" onclick={handleRandomSeed} aria-label="Tirer une seed au hasard" title="Tirer une seed au hasard">
+        <Icon name="reload" size={16} />
       </button>
     </form>
     {#if isTextSeed}
-      <span class="seed-hint">Hash Java : <code>{textSeedHash}</code></span>
+      <span class="hint">Hash Java : <strong class="hash">{textSeedHash}</strong></span>
     {:else}
-      <span class="seed-hint-subtle">Nombre, mot ou phrase</span>
+      <span class="hint">Un nombre, un mot ou une phrase</span>
     {/if}
   </div>
 
   <!-- Version -->
   <div class="section">
     <Select
-      label="Version Minecraft"
+      label="Version de Minecraft"
       options={MC_VERSIONS}
       bind:value={mapState.mcVersion}
       onchange={(v) => setVersion(v)}
     />
     {#if parseFloat(mapState.mcVersion) >= 1.18}
-      <span class="badge badge--modern">Multi-Noise</span>
+      <span class="status" style="color: var(--ok)">Génération multi-noise</span>
     {:else}
-      <span class="badge badge--legacy">Legacy Layers</span>
+      <span class="status" style="color: var(--warn)">Génération par couches (ancienne)</span>
     {/if}
   </div>
 
-  <!-- Edition -->
+  <!-- Édition -->
   <div class="section">
-    <span class="section-label">Édition</span>
-    <div class="dim-row">
+    <span class="label">Édition</span>
+    <div class="seg seg-fill" role="group" aria-label="Édition">
       <button
-        class="dim-btn" class:active={mapState.edition === 'java'}
+        type="button"
+        class="btn btn-sm" aria-pressed={mapState.edition === 'java'}
         onclick={() => setEdition('java')}
-      >☕ Java</button>
+      >Java</button>
       <button
-        class="dim-btn" class:active={mapState.edition === 'bedrock'}
+        type="button"
+        class="btn btn-sm" aria-pressed={mapState.edition === 'bedrock'}
         onclick={() => setEdition('bedrock')}
-      >🪨 Bedrock</button>
+      >Bedrock</button>
     </div>
   </div>
 
   <!-- Dimension -->
   <div class="section">
-    <span class="section-label">Dimension</span>
-    <div class="dim-row">
+    <span class="label">Dimension</span>
+    <div class="seg seg-fill" role="group" aria-label="Dimension">
       <button
-        class="dim-btn" class:active={mapState.dimension === 'overworld'}
+        type="button"
+        class="btn btn-sm" aria-pressed={mapState.dimension === 'overworld'}
         onclick={() => setDimension('overworld')}
-      >🌍 Overworld</button>
+      >Overworld</button>
       <button
-        class="dim-btn" class:active={mapState.dimension === 'nether'}
+        type="button"
+        class="btn btn-sm" aria-pressed={mapState.dimension === 'nether'}
         onclick={() => setDimension('nether')}
-      >🔥 Nether</button>
+      >Nether</button>
       <button
-        class="dim-btn" class:active={mapState.dimension === 'end'}
+        type="button"
+        class="btn btn-sm" aria-pressed={mapState.dimension === 'end'}
         onclick={() => setDimension('end')}
-      >🌌 End</button>
+      >End</button>
     </div>
   </div>
 
-  <!-- Layers -->
+  <!-- Couches -->
   <div class="section">
-    <span class="section-label">Couches</span>
+    <span class="label">Couches</span>
     <div class="switches">
       <Switch label="Biomes" bind:checked={mapState.showBiomes} />
-      <Switch label="Slime Chunks" bind:checked={mapState.showSlimeChunks} />
+      <Switch label="Chunks à slimes" bind:checked={mapState.showSlimeChunks} />
       <Switch label="Grille" bind:checked={mapState.showGrid} />
       <Switch label="Coordonnées" bind:checked={mapState.showCoordinates} />
     </div>
@@ -248,20 +250,22 @@
 
   <!-- Structures -->
   <div class="section">
-    <div class="section-label-row">
-      <span class="section-label">Structures</span>
-      <button class="btn-toggle-all" onclick={toggleAllStructures}>
-        {mapState.enabledStructures.size === STRUCTURE_TYPES.length ? 'Aucune' : 'Toutes'}
+    <div class="section-head">
+      <span class="label">Structures</span>
+      <button type="button" class="btn btn-sm" onclick={toggleAllStructures}>
+        {mapState.enabledStructures.size === STRUCTURE_TYPES.length ? 'Tout masquer' : 'Tout afficher'}
       </button>
     </div>
     <div class="struct-grid">
       {#each STRUCTURE_TYPES as st}
         <button
+          type="button"
           class="struct-btn"
-          class:active={mapState.enabledStructures.has(st.id)}
+          aria-pressed={mapState.enabledStructures.has(st.id)}
+          aria-label={st.name}
           title={st.name}
           onclick={() => toggleStructure(st.id)}
-          style="background-position: 1px -{st.spriteY - 1}px;"
+          style="background-position: 2px -{st.spriteY - 2}px;"
         ></button>
       {/each}
     </div>
@@ -269,288 +273,158 @@
 
   <!-- Zoom -->
   <div class="section">
-    <span class="section-label">Zoom</span>
+    <span class="label">Zoom</span>
     <div class="zoom-row">
-      <button class="btn-sq" onclick={zoomOut}>−</button>
-      <span class="zoom-value">{mapState.zoom}x</span>
-      <button class="btn-sq" onclick={zoomIn}>+</button>
+      <button type="button" class="btn btn-sm btn-icon" onclick={zoomOut} aria-label="Dézoomer">
+        <Icon name="zoom-out" size={16} />
+      </button>
+      <span class="zoom-value">×{mapState.zoom}</span>
+      <button type="button" class="btn btn-sm btn-icon" onclick={zoomIn} aria-label="Zoomer">
+        <Icon name="zoom-in" size={16} />
+      </button>
     </div>
   </div>
 
-  <!-- Go to -->
+  <!-- Aller à -->
   <div class="section">
-    <span class="section-label">Aller à</span>
+    <span class="label">Aller à</span>
     <div class="goto-row">
-      <span class="coord-prefix">X</span>
-      <input type="number" class="coord-input" bind:value={goToX} />
-      <span class="coord-prefix">Z</span>
-      <input type="number" class="coord-input" bind:value={goToZ} />
-      <button class="btn-sq" onclick={handleGoTo}>→</button>
+      <label class="field">
+        <span class="coord-prefix">X</span>
+        <input type="number" bind:value={goToX} aria-label="Coordonnée X" />
+      </label>
+      <label class="field">
+        <span class="coord-prefix">Z</span>
+        <input type="number" bind:value={goToZ} aria-label="Coordonnée Z" />
+      </label>
+      <button type="button" class="btn" onclick={handleGoTo}>Aller</button>
     </div>
-    <button class="btn-outline" onclick={() => setCenter(0, 0)}>
-      Retour au spawn (0, 0)
+    <button type="button" class="btn btn-sm spawn-btn" onclick={() => setCenter(0, 0)}>
+      Revenir au spawn (0, 0)
     </button>
   </div>
 
-  <!-- Hover info -->
+  <!-- Sous le curseur -->
   {#if mapState.hoverActive && mapState.seedValid}
-    <div class="section info-section">
-      <span class="section-label">Info curseur</span>
-      <div class="info-grid">
-        <span class="info-k">Bloc</span>
-        <span class="info-v">{mapState.hoverWorldX}, {mapState.hoverWorldZ}</span>
-        <span class="info-k">Chunk</span>
-        <span class="info-v">{mapState.hoverChunkX}, {mapState.hoverChunkZ}</span>
+    <div class="section">
+      <span class="label">Sous le curseur</span>
+      <dl class="facts">
+        <dt>Bloc</dt>
+        <dd>{mapState.hoverWorldX}, {mapState.hoverWorldZ}</dd>
+        <dt>Chunk</dt>
+        <dd>{mapState.hoverChunkX}, {mapState.hoverChunkZ}</dd>
         {#if mapState.hoverBiome}
-          <span class="info-k">Biome</span>
-          <span class="info-v">{mapState.hoverBiome}</span>
+          <dt>Biome</dt>
+          <dd>{mapState.hoverBiome}</dd>
         {/if}
-        <span class="info-k">Slime</span>
-        <span class="info-v" class:slime-yes={mapState.hoverIsSlime}>
-          {mapState.hoverIsSlime ? 'Oui' : 'Non'}
-        </span>
+        <dt>Slimes</dt>
+        <dd class:slime-yes={mapState.hoverIsSlime}>{mapState.hoverIsSlime ? 'Oui' : 'Non'}</dd>
         {#if nearestStructure}
-          <span class="info-k">Structure</span>
-          <span class="info-v struct-near">
-            {nearestStructure.name}
-            <span class="struct-dist">({nearestStructure.dist}m)</span>
-          </span>
+          <dt>Structure</dt>
+          <dd class="struct-near">
+            <span>{nearestStructure.name}</span>
+            <span class="struct-dist">à {nearestStructure.dist} blocs</span>
+          </dd>
         {/if}
-      </div>
+      </dl>
     </div>
   {/if}
 
-  <!-- Structure count -->
   {#if mapState.structures.length > 0}
     <div class="section">
-      <span class="section-label">Structures trouvées</span>
+      <span class="label">Structures trouvées</span>
       <span class="struct-count">{mapState.structures.length} structures</span>
     </div>
   {/if}
 
   {#if mapState.computing}
-    <div class="status">Calcul en cours…</div>
+    <span class="status loading">Calcul en cours…</span>
   {/if}
 </aside>
 
 <style>
   .controls {
-    width: 260px;
     flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 12px;
-    background: var(--surface-1, #edf5fa);
-    border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: var(--radius-md, 12px);
-    overflow-y: auto;
-    max-height: calc(100vh - 140px);
     align-self: start;
+    width: 320px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
   }
 
   .section {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .section-label {
-    font-size: 0.73rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ink-1, #2d4a65);
-  }
-
-  /* ── Seed row ── */
-  .seed-row {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-  }
-
-  .seed-input {
-    flex: 1;
+    display: grid;
+    gap: var(--s2);
     min-width: 0;
-    height: 34px;
-    box-sizing: border-box;
-    padding: 0 10px;
-    border: 1.5px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.9);
-    color: var(--ink-0, #0f253a);
-    font-size: 0.8rem;
-    font-family: monospace;
-  }
-  .seed-input:focus {
-    outline: 2px solid rgba(95, 143, 255, 0.5);
-    outline-offset: 1px;
-    border-color: var(--blue-0, #5e90ff);
   }
 
-  .seed-hint {
-    font-size: 0.7rem;
-    color: var(--blue-0, #5e90ff);
-  }
-  .seed-hint code {
-    font-family: monospace;
-    background: rgba(94, 144, 255, 0.08);
-    padding: 1px 4px;
-    border-radius: 3px;
-  }
-  .seed-hint-subtle {
-    font-size: 0.67rem;
-    color: var(--ink-2, #5a7894);
-    font-style: italic;
+  /* L'écart étiquette → champ est déjà le gap de la section. */
+  .section > .label + * {
+    margin-top: 0;
   }
 
-  .btn-go {
-    height: 34px;
-    padding: 0 12px;
-    flex-shrink: 0;
-    border: none;
-    border-radius: 8px;
-    background: var(--blue-0, #5e90ff);
-    color: #fff;
-    font-family: inherit;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background var(--ease, 160ms ease);
-  }
-  .btn-go:hover { background: var(--blue-1, #345fcd); }
-  .btn-go:disabled { opacity: 0.4; cursor: default; }
-
-  .btn-dice {
-    height: 34px;
-    width: 34px;
-    flex-shrink: 0;
-    border: 1.5px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.9);
-    color: var(--ink-2, #5a7894);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: border-color var(--ease, 160ms ease), color var(--ease, 160ms ease);
-  }
-  .btn-dice:hover {
-    border-color: var(--blue-0, #5e90ff);
-    color: var(--blue-0, #5e90ff);
-  }
-
-  /* ── Badge ── */
-  .badge {
-    display: inline-block;
-    font-size: 0.65rem;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 4px;
-    width: fit-content;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .badge--modern {
-    background: rgba(22, 154, 96, 0.12);
-    color: var(--ok, #169a60);
-  }
-  .badge--legacy {
-    background: rgba(200, 150, 40, 0.12);
-    color: #a07820;
-  }
-
-  /* ── Switches ── */
-  .switches {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  /* ── Dimension buttons ── */
-  .dim-row {
-    display: flex;
-    gap: 4px;
-  }
-
-  .dim-btn {
-    flex: 1;
-    padding: 5px 4px;
-    border: 1.5px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink-2, #5a7894);
-    font-family: inherit;
-    font-size: 0.68rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 120ms ease;
-    text-align: center;
-  }
-
-  .dim-btn:hover {
-    border-color: var(--blue-0, #5e90ff);
-    color: var(--blue-0, #5e90ff);
-  }
-
-  .dim-btn.active {
-    background: var(--blue-0, #5e90ff);
-    border-color: var(--blue-0, #5e90ff);
-    color: #fff;
-  }
-
-  /* ── Structures grid ── */
-  .section-label-row {
+  .section-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--s2);
   }
 
-  .btn-toggle-all {
-    font-size: 0.65rem;
-    font-weight: 600;
-    padding: 2px 8px;
-    border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 4px;
-    background: transparent;
-    color: var(--ink-2, #5a7894);
-    cursor: pointer;
+  .seed-row {
+    display: flex;
+    gap: var(--s2);
+    min-width: 0;
   }
-  .btn-toggle-all:hover {
-    color: var(--blue-0, #5e90ff);
-    border-color: var(--blue-0, #5e90ff);
+
+  .seed-row .input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .seed-row .btn {
+    flex: none;
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+
+  .hash {
+    color: var(--ink-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status {
+    font-size: 0.88rem;
+  }
+
+
+  .switches {
+    display: grid;
+    gap: var(--s2);
   }
 
   .struct-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 3px;
+    grid-template-columns: repeat(auto-fill, 30px);
+    gap: var(--s1);
   }
 
+  /* Icônes des structures : planche chunk-finders-tn-17.png, cases de 22 × 22 px tous les 22 px. */
   .struct-btn {
-    width: 26px;
-    height: 26px;
-    border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 6px;
-    /* chunk-finders-tn-17.png — 22x22 icons, y-step 22px */
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid var(--edge);
+    background-color: var(--btn);
     background-image: url('/images/ui/chunk-finders-sprite.png');
     background-repeat: no-repeat;
-    background-color: rgba(255, 255, 255, 0.6);
-    cursor: pointer;
-    padding: 0;
-    opacity: 0.35;
-    filter: grayscale(0.8) brightness(0.9);
-    transition: opacity 120ms ease, filter 120ms ease, border-color 120ms ease;
+    box-shadow: var(--bevel-raised);
     image-rendering: pixelated;
-  }
-
-  .struct-btn.active {
-    opacity: 1;
-    filter: none;
-    border-color: var(--blue-0, #5e90ff);
-    background-color: rgba(94, 144, 255, 0.08);
+    opacity: 0.4;
+    filter: grayscale(0.8);
+    cursor: pointer;
   }
 
   .struct-btn:hover {
@@ -558,140 +432,77 @@
     filter: none;
   }
 
-  /* ── Zoom ── */
+  .struct-btn[aria-pressed='true'] {
+    background-color: var(--selected);
+    box-shadow: var(--bevel-pressed);
+    opacity: 1;
+    filter: none;
+  }
+
   .zoom-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--s2);
   }
 
   .zoom-value {
-    font-size: 0.85rem;
-    font-family: monospace;
-    color: var(--ink-0, #0f253a);
-    min-width: 36px;
+    min-width: var(--s6);
+    color: var(--ink-strong);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
     text-align: center;
-    font-weight: 600;
   }
 
-  .btn-sq {
-    width: 32px;
-    height: 32px;
-    border: 1.5px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.9);
-    color: var(--ink-1, #2d4a65);
-    font-size: 1rem;
-    font-family: inherit;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: border-color var(--ease, 160ms ease), color var(--ease, 160ms ease);
-    padding: 0;
-  }
-  .btn-sq:hover {
-    border-color: var(--blue-0, #5e90ff);
-    color: var(--blue-0, #5e90ff);
-  }
-
-  /* ── Go to ── */
   .goto-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--s2);
+  }
+
+  .goto-row .field {
+    padding: 0 var(--s2);
   }
 
   .coord-prefix {
-    font-size: 0.75rem;
+    flex: none;
+    color: var(--muted);
     font-weight: 700;
-    color: var(--ink-2, #5a7894);
   }
 
-  .coord-input {
-    width: 60px;
-    box-sizing: border-box;
-    padding: 0.4rem 0.5rem;
-    border: 1px solid rgba(70, 113, 166, 0.42);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.9);
-    color: var(--ink-0, #0f253a);
-    font-size: 0.8rem;
-    font-family: monospace;
-    transition: border-color 120ms ease;
-  }
-  .coord-input:focus {
-    outline: 2px solid rgba(95, 143, 255, 0.6);
-    outline-offset: 1px;
-    border-color: var(--blue-0, #5e90ff);
-  }
-
-  .btn-outline {
+  .spawn-btn {
     width: 100%;
-    padding: 7px 12px;
-    border: 1.5px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink-1, #2d4a65);
-    font-family: inherit;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color var(--ease, 160ms ease), color var(--ease, 160ms ease);
-  }
-  .btn-outline:hover {
-    border-color: var(--blue-0, #5e90ff);
-    color: var(--blue-0, #5e90ff);
   }
 
-  /* ── Info grid ── */
-  .info-section {
-    border-top: 1px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    padding-top: 10px;
-  }
-
-  .info-grid {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 2px 10px;
-    font-size: 0.8rem;
-  }
-
-  .info-k {
-    color: var(--ink-2, #5a7894);
-    font-weight: 600;
-  }
-
-  .info-v {
-    color: var(--ink-0, #0f253a);
-    font-family: monospace;
+  .facts dt,
+  .facts dd {
+    padding: var(--s1) 0;
+    font-size: 0.9rem;
   }
 
   .slime-yes {
-    color: var(--ok, #169a60);
-    font-weight: 700;
+    color: var(--ok);
   }
 
   .struct-near {
-    color: var(--blue-0, #5e90ff) !important;
-    font-weight: 600;
+    flex-wrap: wrap;
+    color: var(--accent);
   }
 
   .struct-dist {
+    color: var(--muted);
+    font-size: 0.85rem;
     font-weight: 400;
-    font-size: 0.7rem;
-    opacity: 0.7;
   }
 
   .struct-count {
-    font-size: 0.8rem;
-    color: var(--ink-1, #2d4a65);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
   }
 
-  .status {
-    font-size: 0.75rem;
-    color: var(--ink-2, #5a7894);
-    text-align: center;
-    padding: 4px;
+  @media (max-width: 768px) {
+    .controls {
+      width: 100%;
+      max-height: none;
+    }
   }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Onglets : un `.seg` de `.btn`, l'onglet actif enfoncé. Flèches gauche et droite pour changer. */
   type TabItem = { label: string; value: string };
 
   let {
@@ -29,10 +30,11 @@
   }
 </script>
 
-<div class="tabs" role="tablist">
+<div class="seg tabs" role="tablist">
   {#each items as item, i}
     <button
-      class="tab"
+      type="button"
+      class="btn"
       class:active={selected === item.value}
       role="tab"
       aria-selected={selected === item.value}
@@ -46,47 +48,14 @@
 </div>
 
 <style>
+  /* Sur un écran étroit, la rangée défile au lieu de sortir du panneau. */
   .tabs {
-    display: flex;
-    gap: 0;
-    border-bottom: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
+    max-width: 100%;
     overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    overflow-y: hidden;
   }
 
-  .tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab {
-    font-family: 'Teko', sans-serif;
-    font-size: 1.1rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--ink-2, #5a7894);
-    background: none;
-    border: none;
-    padding: 0.5rem 1rem;
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -2px;
-    transition: color 140ms ease, border-color 140ms ease;
-    white-space: nowrap;
-  }
-
-  .tab:hover {
-    color: var(--ink-0, #0f253a);
-  }
-
-  .tab.active {
-    color: var(--blue-0, #5e90ff);
-    border-bottom-color: var(--blue-0, #5e90ff);
-  }
-
-  .tab:focus-visible {
-    outline: 2px solid rgba(94, 144, 255, 0.6);
-    outline-offset: -2px;
-    border-radius: 4px 4px 0 0;
+  .tabs > .btn {
+    flex: none;
   }
 </style>

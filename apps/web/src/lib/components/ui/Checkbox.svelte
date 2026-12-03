@@ -1,4 +1,7 @@
 <script lang="ts">
+  /** Case à cocher : une case creusée, or avec une coche quand elle est cochée. */
+  import Icon from './Icon.svelte';
+
   let {
     checked = $bindable(false),
     label = '',
@@ -22,9 +25,7 @@
   <input type="checkbox" bind:checked class="checkbox-input" {disabled} onchange={() => onchange?.(checked)} />
   <span class="checkbox-box" class:checked>
     {#if checked}
-      <svg class="checkbox-icon" viewBox="0 0 12 12" fill="none">
-        <path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+      <Icon name="check" size={16} />
     {/if}
   </span>
   {#if label}
@@ -36,11 +37,16 @@
   .checkbox {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--s2);
+    min-width: 0;
     cursor: pointer;
     user-select: none;
   }
-  .checkbox.disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .checkbox.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 
   .checkbox-input {
     position: absolute;
@@ -50,36 +56,30 @@
   }
 
   .checkbox-box {
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    border: 1.5px solid rgba(84, 126, 181, 0.45);
-    background: rgba(255, 255, 255, 0.9);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 120ms ease, border-color 120ms ease;
-    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--edge);
+    background: var(--field);
+    box-shadow: var(--bevel-sunken);
+    transition: background-color var(--ease);
   }
 
   .checkbox-box.checked {
-    background: var(--blue-0, #5e90ff);
-    border-color: var(--blue-1, #345fcd);
-  }
-
-  .checkbox-icon {
-    width: 12px;
-    height: 12px;
-    color: #fff;
+    background: var(--accent-btn);
+    box-shadow: none;
+    color: var(--accent-ink);
   }
 
   .checkbox-label {
-    font-size: 0.85rem;
-    color: var(--ink-0, #0f253a);
+    min-width: 0;
+    color: var(--ink);
   }
 
   .checkbox-input:focus-visible + .checkbox-box {
-    outline: 2px solid rgba(94, 144, 255, 0.6);
-    outline-offset: 1px;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 </style>

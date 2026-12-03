@@ -64,7 +64,7 @@
       return `minecraft:${props.dead === 'true' ? 'dead_' : ''}${props.coral_color}_coral_block`;
     }
     if (short === 'coral_block' && !props.coral_color) {
-      // Old format — no color specified, use brain_coral as fallback
+      // Old format: no color specified, use brain_coral as fallback
       return 'minecraft:brain_coral_block';
     }
     // Coral fans/wall fans
@@ -97,6 +97,9 @@
   const failedTextures = new Set<string>();
   let missingTexture: THREE.Texture | null = null;
 
+  /** Couleurs du jeu : la texture manquante de Minecraft, damier magenta et noir. */
+  const MISSING_TEXTURE_COLORS = ['#f800f8', '#000000'] as const;
+
   /** Generate the classic Minecraft missing texture (black & magenta checkerboard 16×16) */
   function getMissingTexture(): THREE.Texture {
     if (missingTexture) return missingTexture;
@@ -107,7 +110,7 @@
     const size = 8;
     for (let y = 0; y < 2; y++) {
       for (let x = 0; x < 2; x++) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#f800f8' : '#000000';
+        ctx.fillStyle = MISSING_TEXTURE_COLORS[(x + y) % 2];
         ctx.fillRect(x * size, y * size, size, size);
       }
     }
@@ -564,10 +567,17 @@
 <div bind:this={container} class="structure-viewer" role="img" aria-label="Vue 3D de la structure NBT"></div>
 
 <style>
+  /* Fond transparent : la zone creusée (.sunken) qui porte la vue suit le thème. */
   .structure-viewer {
-    display: block; width: 100%; height: 100%; min-height: 400px;
-    border-radius: var(--radius-md, 12px); overflow: hidden; cursor: grab;
-    background: linear-gradient(135deg, #6b8cad 0%, #4a6a8a 100%);
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 400px;
+    overflow: hidden;
+    cursor: grab;
   }
-  .structure-viewer:active { cursor: grabbing; }
+
+  .structure-viewer:active {
+    cursor: grabbing;
+  }
 </style>

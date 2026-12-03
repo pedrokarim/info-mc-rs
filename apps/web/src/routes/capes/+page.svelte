@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import CapeCard from '$lib/components/ui/CapeCard.svelte';
   import CapeDetailModal from '$lib/components/ui/CapeDetailModal.svelte';
+  import PageHeader from '$lib/components/ui/PageHeader.svelte';
+  import SEO from '$lib/components/SEO.svelte';
   import {
     CAPES_CATALOG,
     CAPES_SYNCED_AT,
@@ -50,192 +52,123 @@
   }
 </script>
 
-<svelte:head>
-  <title>Capes Minecraft : les {CAPES_CATALOG.length} capes officielles — MCInfo</title>
-  <meta
-    name="description"
-    content="Les {CAPES_CATALOG.length} capes officielles de Minecraft, de la cape Mojang de 2010 aux capes de 2026 : date de sortie, façon de l’obtenir, nombre de joueurs qui la portent et aperçu 3D."
-  />
-</svelte:head>
+<SEO
+  title="Les {CAPES_CATALOG.length} capes officielles de Minecraft"
+  description="Les {CAPES_CATALOG.length} capes officielles de Minecraft, de la cape Mojang de 2010 aux dernières sorties : date, façon de l’obtenir, nombre de joueurs qui la portent et aperçu 3D."
+  canonical="/capes"
+  breadcrumbs={[
+    { name: 'Accueil', href: '/' },
+    { name: 'Capes', href: '/capes' },
+  ]}
+/>
 
-<main class="capes-page">
-  <header class="page-header">
-    <h1 class="page-title">Capes Minecraft</h1>
-    <p class="page-subtitle">
-      Les {CAPES_CATALOG.length} capes officielles de Minecraft, sorties entre
-      {formatReleaseDate(oldest.releasedAt.slice(0, 7))} et {formatReleaseDate(newest.releasedAt.slice(0, 7))}.
-      Nombre de joueurs relevé sur NameMC le {formatReleaseDate(CAPES_SYNCED_AT)}.
-    </p>
-  </header>
+<main class="page">
+  <PageHeader title="Capes officielles" crumbs={[{ name: 'Accueil', href: '/' }, { name: 'Capes' }]}>
+    {#snippet intro()}
+      <p>
+        Les {CAPES_CATALOG.length} capes de Minecraft, sorties entre {formatReleaseDate(oldest.releasedAt.slice(0, 7))} et
+        {formatReleaseDate(newest.releasedAt.slice(0, 7))}. Nombre de joueurs relevé sur NameMC le {formatReleaseDate(CAPES_SYNCED_AT)}.
+      </p>
+    {/snippet}
+  </PageHeader>
 
   <div class="toolbar">
-    <div class="filters" role="group" aria-label="Catégorie">
+    <div class="seg filters" role="group" aria-label="Catégorie">
       {#each CATEGORIES as cat}
-        <button
-          class="filter-btn"
-          class:active={activeCategory === cat.id}
-          aria-pressed={activeCategory === cat.id}
-          onclick={() => (activeCategory = cat.id)}
-        >
-          {cat.label} <span class="filter-count">{counts[cat.id]}</span>
+        <button class="btn btn-sm" type="button" aria-pressed={activeCategory === cat.id} onclick={() => (activeCategory = cat.id)}>
+          {cat.label}<span class="count">{counts[cat.id]}</span>
         </button>
       {/each}
     </div>
 
     <div class="toolbar-end">
       <label class="sort">
-        <span>Trier</span>
-        <select bind:value={sort}>
+        <span class="muted">Trier par</span>
+        <select class="select" bind:value={sort}>
           {#each SORTS as option}
             <option value={option.id}>{option.label}</option>
           {/each}
         </select>
       </label>
 
-      <div class="view-toggle" role="group" aria-label="Affichage des capes">
-        <button class:active={view === 'flat'} aria-pressed={view === 'flat'} onclick={() => setView('flat')}>Plat</button>
-        <button class:active={view === '3d'} aria-pressed={view === '3d'} onclick={() => setView('3d')}>3D</button>
+      <div class="seg" role="group" aria-label="Affichage des capes">
+        <button class="btn btn-sm" type="button" aria-pressed={view === 'flat'} onclick={() => setView('flat')}>Texture</button>
+        <button class="btn btn-sm" type="button" aria-pressed={view === '3d'} onclick={() => setView('3d')}>Portée</button>
       </div>
     </div>
   </div>
 
-  <div class="capes-grid">
-    {#each visible as cape (cape.id)}
-      <CapeCard {cape} {view} onclick={() => (selectedCape = cape)} />
-    {/each}
-  </div>
-
   {#if visible.length === 0}
-    <p class="empty-state">Aucune cape dans cette catégorie.</p>
+    <p class="empty">Aucune cape dans cette catégorie.</p>
+  {:else}
+    <ul class="grid">
+      {#each visible as cape (cape.id)}
+        <li><CapeCard {cape} {view} onclick={() => (selectedCape = cape)} /></li>
+      {/each}
+    </ul>
   {/if}
 </main>
 
 <CapeDetailModal bind:cape={selectedCape} />
 
 <style>
-  .capes-page {
-    width: var(--layout-width, min(1160px, calc(100% - 2rem)));
-    margin: 0 auto;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-  }
-
-  .page-header { margin-bottom: 1.5rem; }
-
-  .page-title {
-    font-family: 'Teko', sans-serif;
-    font-size: 2.6rem;
-    font-weight: 600;
-    color: var(--ink-0, #0f253a);
-    margin: 0;
-    line-height: 1;
-  }
-
-  .page-subtitle {
-    max-width: 62ch;
-    font-size: 0.95rem;
-    line-height: 1.5;
-    color: var(--ink-2, #5a7894);
-    margin: 0.4rem 0 0;
-  }
-
   .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 24px;
-    margin-bottom: 1.5rem;
+    gap: var(--s3);
+    margin-bottom: var(--s4);
   }
 
+  /* Six catégories : sur un écran étroit, la rangée défile plutôt que de passer à la ligne. */
   .filters {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 2px;
   }
 
-  .filter-btn {
-    padding: 6px 14px;
-    border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 999px;
-    background: transparent;
-    color: var(--ink-1, #2d4a65);
-    font-family: 'Chakra Petch', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background var(--ease, 160ms ease), border-color var(--ease, 160ms ease), color var(--ease, 160ms ease);
+  .filters .btn {
+    flex: none;
+    gap: var(--s2);
   }
-  .filter-btn:hover { border-color: var(--blue-0, #5e90ff); color: var(--blue-0, #5e90ff); }
-  .filter-btn.active { background: var(--blue-0, #5e90ff); border-color: var(--blue-0, #5e90ff); color: #fff; }
 
-  .filter-count {
+  .count {
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
-    font-weight: 500;
-    opacity: 0.7;
   }
 
   .toolbar-end {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: var(--s3);
   }
 
   .sort {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--ink-2, #5a7894);
-  }
-
-  .sort select {
-    padding: 5px 8px;
-    border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: var(--radius-sm, 8px);
-    background: var(--surface-1, #edf5fa);
-    color: var(--ink-0, #0f253a);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .view-toggle {
-    display: flex;
-    border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: var(--radius-sm, 8px);
-    overflow: hidden;
-  }
-  .view-toggle button {
-    padding: 5px 14px;
-    border: none;
-    background: transparent;
-    color: var(--ink-1, #2d4a65);
-    font-family: 'Chakra Petch', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 160ms ease, color 160ms ease;
-  }
-  .view-toggle button:hover { background: rgba(94, 144, 255, 0.08); }
-  .view-toggle button.active { background: var(--blue-0, #5e90ff); color: #fff; }
-
-  .capes-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .empty-state {
-    text-align: center;
-    color: var(--ink-2, #5a7894);
-    padding: 3rem 0;
+    gap: var(--s2);
     font-size: 0.9rem;
   }
 
-  @media (max-width: 980px) { .capes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 700px) { .capes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 460px) { .capes-grid { grid-template-columns: minmax(0, 1fr); } }
+  .sort .select {
+    width: auto;
+    min-height: 32px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: var(--s3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .grid li {
+    display: grid;
+    min-width: 0;
+  }
 </style>

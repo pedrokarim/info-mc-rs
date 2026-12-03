@@ -288,7 +288,7 @@
             addRecentColor({ ...editorState.primaryColor });
             return;
           }
-          // Pencil / Eraser — start drag painting
+          // Pencil / Eraser: start drag painting
           pushHistory();
           painting = true;
           lastPaintPixel = p;
@@ -433,18 +433,17 @@
   bind:this={container}
   class="editor-viewer-3d {cursorClass}"
   role="img"
-  aria-label="Éditeur 3D du skin — clic gauche pour peindre, clic droit pour tourner"
+  aria-label="Éditeur 3D du skin&nbsp;: clic gauche pour peindre, clic droit pour tourner"
 ></div>
 
 <style>
+  /* Le cadre creusé est posé par l'éditeur autour de la vue ; le rendu WebGL est transparent. */
   .editor-viewer-3d {
     display: block;
     width: 100%;
     height: 100%;
     min-height: 400px;
-    border-radius: var(--radius-md, 12px);
     overflow: hidden;
-    background: linear-gradient(135deg, rgba(94,144,255,0.08) 0%, rgba(94,144,255,0.02) 100%);
   }
 
   .cursor-paint { cursor: crosshair; }

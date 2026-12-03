@@ -1,5 +1,6 @@
 <script lang="ts">
   import { STRUCTURE_PRESETS } from '$lib/data/structure-presets';
+  import Icon from './Icon.svelte';
 
   let {
     onselect,
@@ -20,12 +21,16 @@
 </script>
 
 <div class="preset-tree">
-  <span class="tree-title">Structures Minecraft</span>
+  <h3 class="tree-title">Structures du jeu</h3>
   <div class="tree-list">
     {#each STRUCTURE_PRESETS as folder}
-      <button class="folder-header" onclick={() => toggleFolder(folder.name)}>
-        <span class="folder-arrow" class:open={expandedFolders.has(folder.name)}>&#9654;</span>
-        <span class="folder-icon">{folder.icon}</span>
+      <button
+        type="button"
+        class="folder-header"
+        aria-expanded={expandedFolders.has(folder.name)}
+        onclick={() => toggleFolder(folder.name)}
+      >
+        <span class="folder-arrow" class:open={expandedFolders.has(folder.name)}><Icon name="chevron-right" size={16} /></span>
         <span class="folder-label">{folder.label}</span>
         <span class="folder-count">{folder.files.length}</span>
       </button>
@@ -33,8 +38,8 @@
       {#if expandedFolders.has(folder.name)}
         <div class="folder-children">
           {#each folder.files as file}
-            <button class="file-item" onclick={() => onselect?.(`/structures/${file.path}`)}>
-              <span class="file-icon">📄</span>
+            <button type="button" class="file-item" title={file.name} onclick={() => onselect?.(`/structures/${file.path}`)}>
+              <Icon name="file" size={16} />
               <span class="file-name">{file.name}</span>
             </button>
           {/each}
@@ -45,48 +50,91 @@
 </div>
 
 <style>
-  .preset-tree { display: flex; flex-direction: column; gap: 6px; }
-  .tree-title { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2, #5a7894); }
+  .preset-tree {
+    display: grid;
+    gap: var(--s2);
+    min-width: 0;
+  }
 
-  .tree-list { display: flex; flex-direction: column; gap: 1px; max-height: 300px; overflow-y: auto; }
+  .tree-title {
+    font-size: 1.05rem;
+  }
+
+  .tree-list {
+    display: grid;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .folder-header,
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0 var(--s2);
+    border: 0;
+    background: transparent;
+    font-family: var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--ease);
+  }
 
   .folder-header {
-    display: flex; align-items: center; gap: 6px;
-    width: 100%; padding: 5px 6px; border: none; border-radius: 4px;
-    background: transparent; color: var(--ink-0, #0f253a);
-    font-family: 'Chakra Petch', sans-serif; font-size: 0.78rem; font-weight: 600;
-    cursor: pointer; text-align: left;
-    transition: background 100ms ease;
+    color: var(--ink-strong);
+    font-size: 0.92rem;
+    font-weight: 700;
   }
-  .folder-header:hover { background: rgba(94, 144, 255, 0.06); }
+
+  .folder-header:hover,
+  .file-item:hover {
+    background: var(--hover);
+  }
 
   .folder-arrow {
-    display: inline-block; width: 10px; font-size: 0.5rem;
-    color: var(--ink-2, #5a7894); transition: transform 120ms ease;
-    flex-shrink: 0; text-align: center;
+    display: inline-flex;
+    flex: none;
+    color: var(--muted);
   }
-  .folder-arrow.open { transform: rotate(90deg); }
 
-  .folder-icon { font-size: 0.85rem; flex-shrink: 0; }
-  .folder-label { flex: 1; }
-  .folder-count { font-size: 0.65rem; color: var(--ink-2, #5a7894); font-family: 'JetBrains Mono', monospace; }
+  .folder-arrow.open {
+    transform: rotate(90deg);
+  }
+
+  .folder-label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .folder-count {
+    color: var(--muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
 
   .folder-children {
-    display: flex; flex-direction: column; gap: 1px;
-    margin-left: 18px; padding-left: 8px;
-    border-left: 1px solid var(--line-0, rgba(46, 94, 143, 0.2));
+    display: grid;
+    margin-left: var(--s3);
+    padding-left: var(--s2);
+    border-left: 2px solid var(--divider);
   }
 
   .file-item {
-    display: flex; align-items: center; gap: 5px;
-    width: 100%; padding: 3px 6px; border: none; border-radius: 3px;
-    background: transparent; color: var(--ink-1, #2d4a65);
-    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
-    cursor: pointer; text-align: left;
-    transition: background 100ms ease, color 100ms ease;
+    color: var(--ink);
+    font-size: 0.88rem;
   }
-  .file-item:hover { background: rgba(94, 144, 255, 0.08); color: var(--blue-0, #5e90ff); }
 
-  .file-icon { font-size: 0.7rem; flex-shrink: 0; }
-  .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-item :global(.icon) {
+    color: var(--muted);
+  }
+
+  .file-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 </style>

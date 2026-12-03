@@ -11,26 +11,26 @@
     onchange?: (color: { r: number; g: number; b: number; a: number }) => void;
   } = $props();
 
-  // Internal HSL state
+  // État interne en TSL (teinte, saturation, luminosité)
   let hue = $state(0);
   let sat = $state(100);
   let lit = $state(50);
   let alpha = $state(255);
 
-  // Canvas refs
+  // Les trois canevas
   let slCanvas: HTMLCanvasElement;
   let hueCanvas: HTMLCanvasElement;
   let alphaCanvas: HTMLCanvasElement;
 
-  // Dragging states
+  // Glissement en cours
   let draggingSL = $state(false);
   let draggingHue = $state(false);
   let draggingAlpha = $state(false);
 
-  // Hex input
+  // Champ hexadécimal
   let hexInput = $state('');
 
-  // ── Color conversion ───────────────────────────────────────────────
+  // ── Conversions de couleur ─────────────────────────────────────────
   function hslToRgb(h: number, s: number, l: number): [number, number, number] {
     s /= 100;
     l /= 100;
@@ -71,7 +71,7 @@
     return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
   }
 
-  // ── Sync external color → internal HSL ─────────────────────────────
+  // ── Couleur reçue → état TSL interne ───────────────────────────────
   function syncFromRgb() {
     const [h, s, l] = rgbToHsl(color.r, color.g, color.b);
     hue = h;
@@ -81,7 +81,7 @@
     hexInput = rgbToHex(color.r, color.g, color.b);
   }
 
-  // ── Emit color change ──────────────────────────────────────────────
+  // ── Envoi de la couleur choisie ────────────────────────────────────
   function emitColor() {
     const [r, g, b] = hslToRgb(hue, sat, lit);
     color = { r, g, b, a: alpha };
@@ -89,7 +89,7 @@
     onchange?.(color);
   }
 
-  // ── Draw SL gradient canvas ────────────────────────────────────────
+  // ── Canevas saturation × luminosité ────────────────────────────────
   function drawSL() {
     if (!slCanvas) return;
     const ctx = slCanvas.getContext('2d')!;
@@ -107,7 +107,7 @@
     }
   }
 
-  // ── Draw hue bar ───────────────────────────────────────────────────
+  // ── Barre de teinte ────────────────────────────────────────────────
   function drawHue() {
     if (!hueCanvas) return;
     const ctx = hueCanvas.getContext('2d')!;
@@ -122,13 +122,13 @@
     ctx.fillRect(0, 0, w, h);
   }
 
-  // ── Draw alpha bar ─────────────────────────────────────────────────
+  // ── Barre d'opacité ────────────────────────────────────────────────
   function drawAlpha() {
     if (!alphaCanvas) return;
     const ctx = alphaCanvas.getContext('2d')!;
     const w = alphaCanvas.width;
     const h = alphaCanvas.height;
-    // Checkerboard
+    // Damier de transparence (dessin sur le canevas)
     const sz = 4;
     for (let y = 0; y < h; y += sz) {
       for (let x = 0; x < w; x += sz) {
@@ -144,7 +144,7 @@
     ctx.fillRect(0, 0, w, h);
   }
 
-  // ── Canvas interaction helpers ─────────────────────────────────────
+  // ── Clics et glissements sur les canevas ───────────────────────────
   function handleSL(e: MouseEvent | PointerEvent) {
     const rect = slCanvas.getBoundingClientRect();
     const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -193,7 +193,7 @@
     else if (draggingAlpha) handleAlpha(e);
   }
 
-  // ── SL cursor position ─────────────────────────────────────────────
+  // ── Position des curseurs ──────────────────────────────────────────
   const slCursorX = $derived(`${sat}%`);
   const slCursorY = $derived(`${100 - lit}%`);
   const hueCursorX = $derived(`${(hue / 360) * 100}%`);
@@ -219,7 +219,7 @@
 </script>
 
 <div class="color-picker">
-  <!-- SL gradient area -->
+  <!-- Saturation à l'horizontale, luminosité à la verticale -->
   <div class="sl-area">
     <canvas
       bind:this={slCanvas}
@@ -228,10 +228,9 @@
       class="sl-canvas"
       onpointerdown={(e) => { draggingSL = true; handleSL(e); }}
     ></canvas>
-    <div class="sl-cursor" style="left: {slCursorX}; top: {slCursorY}"></div>
+    <div class="cursor sl-cursor" style="left: {slCursorX}; top: {slCursorY}"></div>
   </div>
 
-  <!-- Hue bar -->
   <div class="bar-wrap">
     <canvas
       bind:this={hueCanvas}
@@ -240,10 +239,9 @@
       class="bar-canvas"
       onpointerdown={(e) => { draggingHue = true; handleHue(e); }}
     ></canvas>
-    <div class="bar-cursor" style="left: {hueCursorX}"></div>
+    <div class="cursor bar-cursor" style="left: {hueCursorX}"></div>
   </div>
 
-  <!-- Alpha bar -->
   {#if showAlpha}
     <div class="bar-wrap">
       <canvas
@@ -253,16 +251,16 @@
         class="bar-canvas"
         onpointerdown={(e) => { draggingAlpha = true; handleAlpha(e); }}
       ></canvas>
-      <div class="bar-cursor" style="left: {alphaCursorX}"></div>
+      <div class="cursor bar-cursor" style="left: {alphaCursorX}"></div>
     </div>
   {/if}
 
-  <!-- Hex + preview -->
-  <div class="inputs-row">
-    <div class="preview-swatch" style="background: {previewColor}"></div>
+  <div class="hex-row">
+    <div class="preview-swatch" style="--preview: {previewColor}"></div>
     <input
       type="text"
-      class="hex-input"
+      class="input"
+      aria-label="Couleur en hexadécimal"
       bind:value={hexInput}
       onchange={onHexCommit}
       maxlength={7}
@@ -270,27 +268,26 @@
     />
   </div>
 
-  <!-- RGB inputs -->
   <div class="rgb-row">
     <label class="rgb-field">
-      <span>R</span>
-      <input type="number" min={0} max={255} bind:value={color.r}
+      <span class="label">R</span>
+      <input class="input" aria-label="Rouge" type="number" min={0} max={255} bind:value={color.r}
         oninput={() => { syncFromRgb(); drawSL(); if (showAlpha) drawAlpha(); onchange?.(color); }} />
     </label>
     <label class="rgb-field">
-      <span>G</span>
-      <input type="number" min={0} max={255} bind:value={color.g}
+      <span class="label">V</span>
+      <input class="input" aria-label="Vert" type="number" min={0} max={255} bind:value={color.g}
         oninput={() => { syncFromRgb(); drawSL(); if (showAlpha) drawAlpha(); onchange?.(color); }} />
     </label>
     <label class="rgb-field">
-      <span>B</span>
-      <input type="number" min={0} max={255} bind:value={color.b}
+      <span class="label">B</span>
+      <input class="input" aria-label="Bleu" type="number" min={0} max={255} bind:value={color.b}
         oninput={() => { syncFromRgb(); drawSL(); if (showAlpha) drawAlpha(); onchange?.(color); }} />
     </label>
     {#if showAlpha}
       <label class="rgb-field">
-        <span>A</span>
-        <input type="number" min={0} max={255} bind:value={alpha}
+        <span class="label">A</span>
+        <input class="input" aria-label="Opacité" type="number" min={0} max={255} bind:value={alpha}
           oninput={() => { color = { ...color, a: alpha }; onchange?.(color); }} />
       </label>
     {/if}
@@ -299,151 +296,104 @@
 
 <style>
   .color-picker {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 200px;
+    display: grid;
+    gap: var(--s2);
+    width: 100%;
+    min-width: 200px;
     user-select: none;
   }
 
-  .sl-area {
+  .sl-area,
+  .bar-wrap {
     position: relative;
-    width: 100%;
-    aspect-ratio: 1;
-    border-radius: var(--radius-sm, 8px);
-    overflow: hidden;
+    border: 2px solid var(--edge);
+  }
+
+  .sl-area {
+    aspect-ratio: 4 / 3;
     cursor: crosshair;
   }
 
-  .sl-canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .sl-cursor {
-    position: absolute;
-    width: 12px;
-    height: 12px;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-  }
-
   .bar-wrap {
-    position: relative;
-    height: 16px;
-    border-radius: 8px;
-    overflow: hidden;
+    height: 20px;
     cursor: pointer;
   }
 
+  .sl-canvas,
   .bar-canvas {
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 8px;
+  }
+
+  /* Curseur clair cerné de sombre en thème sombre, l'inverse en thème clair : il reste visible
+     sur n'importe quelle couleur. */
+  .cursor {
+    position: absolute;
+    border: 2px solid var(--ink-strong);
+    outline: 2px solid var(--field);
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+  }
+
+  .sl-cursor {
+    width: 12px;
+    height: 12px;
   }
 
   .bar-cursor {
-    position: absolute;
     top: 50%;
-    width: 6px;
-    height: 16px;
-    background: #fff;
-    border: 1px solid rgba(0, 0, 0, 0.3);
-    border-radius: 3px;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    width: 8px;
+    height: 100%;
   }
 
-  .inputs-row {
+  .hex-row {
     display: flex;
-    gap: 8px;
     align-items: center;
+    gap: var(--s2);
+    min-width: 0;
   }
 
-  .preview-swatch {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm, 8px);
-    border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    flex-shrink: 0;
-    background-image:
-      linear-gradient(45deg, #ccc 25%, transparent 25%),
-      linear-gradient(-45deg, #ccc 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, #ccc 75%),
-      linear-gradient(-45deg, transparent 75%, #ccc 75%);
-    background-size: 8px 8px;
-    background-position: 0 0, 0 4px, 4px -4px, -4px 0;
-  }
-
-  .hex-input {
+  .hex-row .input {
     flex: 1;
     min-width: 0;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 6px 8px;
-    border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: var(--radius-sm, 8px);
-    background: var(--surface-1, #edf5fa);
-    color: var(--ink-0, #0f253a);
-    outline: none;
-    text-transform: uppercase;
   }
 
-  .hex-input:focus {
-    border-color: var(--blue-0, #5e90ff);
+  /* La couleur choisie, posée sur un damier qui montre sa transparence. */
+  .preview-swatch {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--edge);
+    background:
+      linear-gradient(var(--preview), var(--preview)),
+      repeating-conic-gradient(var(--divider) 0% 25%, var(--field) 0% 50%) 0 0 / 8px 8px;
   }
 
   .rgb-row {
     display: flex;
-    gap: 4px;
+    gap: var(--s2);
+    min-width: 0;
   }
 
   .rgb-field {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
+    display: grid;
     flex: 1;
-  }
-
-  .rgb-field span {
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ink-2, #5a7894);
-  }
-
-  .rgb-field input {
-    width: 100%;
     min-width: 0;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
-    font-weight: 600;
-    padding: 4px 2px;
     text-align: center;
-    border: 1.5px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 6px;
-    background: var(--surface-1, #edf5fa);
-    color: var(--ink-0, #0f253a);
-    outline: none;
-    -moz-appearance: textfield;
   }
 
-  .rgb-field input::-webkit-outer-spin-button,
-  .rgb-field input::-webkit-inner-spin-button {
+  .rgb-field .input {
+    min-width: 0;
+    padding: 0 var(--s1);
+    text-align: center;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .rgb-field .input::-webkit-outer-spin-button,
+  .rgb-field .input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
-  }
-
-  .rgb-field input:focus {
-    border-color: var(--blue-0, #5e90ff);
   }
 </style>

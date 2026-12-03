@@ -1,147 +1,127 @@
 <script lang="ts">
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
+  import Icon from '$lib/components/ui/Icon.svelte';
   import { editorState } from '$lib/stores/skin-editor.svelte';
-  import type { Layer } from '$lib/stores/skin-editor.svelte';
   import { BODY_PARTS } from '$lib/utils/skin-uv-regions';
 </script>
 
-<div class="viewer-controls">
-  <!-- Layer toggle -->
-  <div class="section">
-    <span class="section-title">Calque actif</span>
-    <div class="layer-toggle">
+<section class="tool-panel">
+  <h3>Calques et affichage</h3>
+
+  <div>
+    <span class="label">Calque actif</span>
+    <div class="seg" role="group" aria-label="Calque actif">
       <button
-        class="layer-btn"
-        class:active={editorState.activeLayer === 'base'}
-        onclick={() => editorState.activeLayer = 'base'}
+        type="button"
+        class="btn btn-sm"
+        aria-pressed={editorState.activeLayer === 'base'}
+        onclick={() => (editorState.activeLayer = 'base')}
       >Base</button>
       <button
-        class="layer-btn"
-        class:active={editorState.activeLayer === 'overlay'}
-        onclick={() => editorState.activeLayer = 'overlay'}
-      >Overlay</button>
+        type="button"
+        class="btn btn-sm"
+        aria-pressed={editorState.activeLayer === 'overlay'}
+        onclick={() => (editorState.activeLayer = 'overlay')}
+      >Surcouche</button>
     </div>
   </div>
 
-  <!-- Per-part visibility -->
-  <div class="section">
-    <span class="section-title">Visibilité</span>
-    <div class="visibility-grid">
-      <div class="vis-header">
-        <span></span>
-        <span class="vis-col-label">B</span>
-        <span class="vis-col-label">O</span>
-      </div>
-      {#each BODY_PARTS as part}
-        <div class="vis-row">
-          <div class="vis-label">
-            <span class="vis-dot" style="background: {part.color}"></span>
-            <span>{part.label}</span>
-          </div>
-          <input
-            type="checkbox"
-            class="vis-check"
-            bind:checked={editorState.partVisibility[part.id].base}
-            title="Base {part.label}"
-          />
-          <input
-            type="checkbox"
-            class="vis-check"
-            bind:checked={editorState.partVisibility[part.id].overlay}
-            title="Overlay {part.label}"
-          />
-        </div>
+  <!-- Visibilité de chaque partie : un bouton enfoncé = la couche est affichée. -->
+  <div>
+    <span class="label">Parties visibles</span>
+    <div class="visibility" role="group" aria-label="Parties visibles">
+      <span></span>
+      <span class="col-head" aria-hidden="true">Base</span>
+      <span class="col-head" aria-hidden="true">Surcouche</span>
+      {#each BODY_PARTS as part (part.id)}
+        <span class="part-name">
+          <!-- La couleur de la zone sur le canevas, définie dans BODY_PARTS. -->
+          <span class="part-swatch" style="background: {part.color}"></span>
+          <span class="part-label" title={part.label}>{part.label}</span>
+        </span>
+        <button
+          type="button"
+          class="btn btn-sm btn-icon"
+          aria-pressed={editorState.partVisibility[part.id].base}
+          aria-label="{part.label}, base"
+          title="{part.label}, base"
+          onclick={() => (editorState.partVisibility[part.id].base = !editorState.partVisibility[part.id].base)}
+        >
+          <Icon name="eye" size={16} />
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-icon"
+          aria-pressed={editorState.partVisibility[part.id].overlay}
+          aria-label="{part.label}, surcouche"
+          title="{part.label}, surcouche"
+          onclick={() => (editorState.partVisibility[part.id].overlay = !editorState.partVisibility[part.id].overlay)}
+        >
+          <Icon name="eye" size={16} />
+        </button>
       {/each}
     </div>
   </div>
 
-  <!-- 3D controls -->
-  <div class="section">
-    <span class="section-title">Affichage</span>
-    <div class="options-list">
-      <label class="option-row">
-        <input type="checkbox" bind:checked={editorState.showGrid} />
-        <span>Grille</span>
-      </label>
-      <label class="option-row">
-        <input type="checkbox" bind:checked={editorState.showBodyPartOverlay} />
-        <span>Zones</span>
-      </label>
-      <label class="option-row">
-        <input type="checkbox" bind:checked={editorState.wireframeMode} />
-        <span>Wireframe</span>
-      </label>
-      <label class="option-row">
-        <input type="checkbox" bind:checked={editorState.animationPaused} />
-        <span>Pause animation</span>
-      </label>
-      <button
-        class="reset-btn"
-        onclick={() => editorState.cameraResetTrigger++}
-      >Reset caméra</button>
+  <div>
+    <span class="label">Affichage</span>
+    <div class="options">
+      <Checkbox bind:checked={editorState.showGrid} label="Grille" />
+      <Checkbox bind:checked={editorState.showBodyPartOverlay} label="Zones du corps" />
+      <Checkbox bind:checked={editorState.wireframeMode} label="Fil de fer" />
+      <Checkbox bind:checked={editorState.animationPaused} label="Animation en pause" />
     </div>
   </div>
-</div>
+
+  <button type="button" class="btn btn-sm reset" onclick={() => editorState.cameraResetTrigger++}>
+    <Icon name="reload" size={16} />
+    Réinitialiser la caméra
+  </button>
+</section>
 
 <style>
-  .viewer-controls { display: flex; flex-direction: column; gap: 12px; }
-
-  .section { display: flex; flex-direction: column; gap: 6px; }
-  .section-title {
-    font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.06em; color: var(--ink-2, #5a7894);
+  .visibility {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    justify-items: center;
+    gap: var(--s2);
   }
 
-  .layer-toggle {
-    display: flex; border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: var(--radius-sm, 8px); overflow: hidden;
-  }
-  .layer-btn {
-    flex: 1; padding: 6px 10px; border: none; background: transparent;
-    color: var(--ink-1, #2d4a65); font-family: 'Chakra Petch', sans-serif;
-    font-size: 0.75rem; font-weight: 600; cursor: pointer;
-    transition: background var(--ease, 160ms ease), color var(--ease, 160ms ease);
-  }
-  .layer-btn:hover { background: rgba(94, 144, 255, 0.06); }
-  .layer-btn.active { background: var(--blue-0, #5e90ff); color: #fff; }
-
-  .visibility-grid { display: flex; flex-direction: column; gap: 2px; }
-  .vis-header {
-    display: grid; grid-template-columns: 1fr 24px 24px; gap: 4px;
-    align-items: center; padding: 0 0 2px;
-  }
-  .vis-col-label {
-    font-size: 0.6rem; font-weight: 700; text-align: center;
-    color: var(--ink-2, #5a7894);
-  }
-  .vis-row {
-    display: grid; grid-template-columns: 1fr 24px 24px; gap: 4px;
-    align-items: center; padding: 2px 0;
-  }
-  .vis-label {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 0.72rem; font-weight: 500; color: var(--ink-1, #2d4a65);
-  }
-  .vis-dot {
-    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
-  }
-  .vis-check {
-    width: 16px; height: 16px; accent-color: var(--blue-0, #5e90ff);
-    cursor: pointer; justify-self: center;
+  .col-head {
+    color: var(--muted);
+    font-size: 0.85rem;
   }
 
-  .options-list { display: flex; flex-direction: column; gap: 4px; }
-  .option-row {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 0.72rem; font-weight: 500; color: var(--ink-1, #2d4a65); cursor: pointer;
+  .part-name {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    justify-self: stretch;
+    min-width: 0;
   }
-  .option-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--blue-0, #5e90ff); cursor: pointer; }
 
-  .reset-btn {
-    padding: 5px 10px; border: 1.5px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: 6px; background: transparent; color: var(--ink-1, #2d4a65);
-    font-family: 'Chakra Petch', sans-serif; font-size: 0.72rem; font-weight: 600;
-    cursor: pointer; transition: border-color var(--ease, 160ms ease), color var(--ease, 160ms ease);
-    align-self: flex-start;
+  .part-swatch {
+    flex: none;
+    width: 10px;
+    height: 10px;
   }
-  .reset-btn:hover { border-color: var(--blue-0, #5e90ff); color: var(--blue-0, #5e90ff); }
+
+  .part-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+
+  .options {
+    display: grid;
+    gap: var(--s2);
+    justify-items: start;
+  }
+
+  .reset {
+    justify-self: start;
+  }
 </style>

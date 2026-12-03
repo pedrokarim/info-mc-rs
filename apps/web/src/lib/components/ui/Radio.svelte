@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Boutons radio : une case creusée carrée, un carré or au centre pour le choix retenu. */
   type RadioItem = { label: string; value: string; disabled?: boolean };
 
   let {
@@ -33,25 +34,43 @@
         disabled={item.disabled}
         onchange={() => select(item.value)}
       />
-      <span class="radio-circle" class:checked={selected === item.value}></span>
+      <span class="radio-box" class:checked={selected === item.value}></span>
       <span class="radio-label">{item.label}</span>
     </label>
   {/each}
 </div>
 
 <style>
-  .radio-group { display: flex; gap: 0.5rem; }
-  .radio-group--vertical { flex-direction: column; }
-  .radio-group--horizontal { flex-direction: row; flex-wrap: wrap; gap: 0.8rem; }
+  .radio-group {
+    display: flex;
+    gap: var(--s2);
+    min-width: 0;
+  }
+
+  .radio-group--vertical {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .radio-group--horizontal {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s3);
+  }
 
   .radio {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--s2);
+    min-width: 0;
     cursor: pointer;
     user-select: none;
   }
-  .radio.disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .radio.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 
   .radio-input {
     position: absolute;
@@ -60,38 +79,31 @@
     height: 0;
   }
 
-  .radio-circle {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(84, 126, 181, 0.45);
-    background: rgba(255, 255, 255, 0.9);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: border-color 120ms ease;
-    flex-shrink: 0;
+  .radio-box {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--edge);
+    background: var(--field);
+    box-shadow: var(--bevel-sunken);
   }
 
-  .radio-circle.checked {
-    border-color: var(--blue-1, #345fcd);
-  }
-
-  .radio-circle.checked::after {
+  .radio-box.checked::after {
     content: '';
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--blue-0, #5e90ff);
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
   }
 
   .radio-label {
-    font-size: 0.85rem;
-    color: var(--ink-0, #0f253a);
+    min-width: 0;
+    color: var(--ink);
   }
 
-  .radio-input:focus-visible + .radio-circle {
-    outline: 2px solid rgba(94, 144, 255, 0.6);
-    outline-offset: 1px;
+  .radio-input:focus-visible + .radio-box {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 </style>

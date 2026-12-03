@@ -22,7 +22,7 @@
       const ctx = canvas.getContext('2d')!;
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      // Crop front face: (cs, cs) → 10*cs × 16*cs
+      // Crop front face: (cs, cs), 10*cs by 16*cs
       ctx.drawImage(img, cs, cs, 10 * cs, 16 * cs, 0, 0, canvas.width, canvas.height);
     };
     img.src = `/images/skins/capes/${preset.file}`;
@@ -35,11 +35,11 @@
   });
 </script>
 
-<div class="preset-section">
-  <span class="section-title">Presets ({PRESETS.length})</span>
+<section class="tool-panel">
+  <h3>Modèles <span class="count">{PRESETS.length}</span></h3>
   <div class="preset-grid">
-    {#each PRESETS as preset}
-      <button class="preset-card" onclick={() => loadPreset(preset.id)} title={preset.label}>
+    {#each PRESETS as preset (preset.id)}
+      <button type="button" class="btn preset" onclick={() => loadPreset(preset.id)} title="Charger {preset.label}">
         {#if preset.file}
           <canvas
             bind:this={canvasRefs[preset.id]}
@@ -48,35 +48,64 @@
             class="preset-thumb"
           ></canvas>
         {:else}
-          <div class="preset-thumb preset-blank"></div>
+          <span class="preset-thumb"></span>
         {/if}
         <span class="preset-name">{preset.label}</span>
       </button>
     {/each}
   </div>
-</div>
+</section>
 
 <style>
-  .preset-section { display: flex; flex-direction: column; gap: 6px; }
-  .section-title { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2, #5a7894); }
-  .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 360px; overflow-y: auto; }
-  .preset-card {
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 4px; border: 1.5px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: var(--radius-sm, 8px); background: var(--surface-1, #edf5fa);
-    cursor: pointer; transition: border-color var(--ease, 160ms ease), transform var(--ease, 160ms ease);
-    font-family: inherit;
+  .count {
+    color: var(--muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
-  .preset-card:hover { border-color: var(--blue-0, #5e90ff); transform: translateY(-1px); }
+
+  .preset-grid {
+    /* Damier de transparence derrière les vignettes : couleurs de dessin, claires dans les deux
+       thèmes pour que les pixels de la cape gardent leur vraie couleur. */
+    --checker-a: #e0e0e0;
+    --checker-b: #ffffff;
+
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    gap: var(--s2);
+    max-height: 360px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  /* Un .btn en colonne : vignette au-dessus, nom dessous. */
+  .preset {
+    display: grid;
+    grid-template-rows: 80px auto;
+    align-content: start;
+    justify-items: center;
+    gap: var(--s1);
+    min-width: 0;
+    padding: var(--s2) var(--s1);
+    white-space: normal;
+  }
 
   .preset-thumb {
-    width: 50px; height: 80px; border-radius: 3px;
+    display: block;
+    width: 50px;
+    height: 80px;
     image-rendering: pixelated;
-    background: repeating-conic-gradient(#e0e0e0 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
-  }
-  .preset-blank {
-    background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+    background: repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 0 0 / 8px 8px;
   }
 
-  .preset-name { font-size: 0.55rem; font-weight: 600; color: var(--ink-1, #2d4a65); text-align: center; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
+  .preset-name {
+    width: 100%;
+    overflow: hidden;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 </style>

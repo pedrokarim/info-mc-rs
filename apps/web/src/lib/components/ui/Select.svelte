@@ -1,4 +1,7 @@
 <script lang="ts">
+  /** Liste déroulante : `.label` au-dessus, `.select` de app.css avec un chevron pixel. */
+  import Icon from './Icon.svelte';
+
   type Option = { label: string; value: string; disabled?: boolean };
 
   let {
@@ -16,14 +19,17 @@
     disabled?: boolean;
     onchange?: (value: string) => void;
   } = $props();
+
+  const id = $props.id();
 </script>
 
 <div class="select-wrap">
   {#if label}
-    <label class="select-label">{label}</label>
+    <label class="label" for={id}>{label}</label>
   {/if}
   <div class="select-container">
     <select
+      {id}
       class="select"
       bind:value
       {disabled}
@@ -36,55 +42,40 @@
         <option value={opt.value} disabled={opt.disabled}>{opt.label}</option>
       {/each}
     </select>
-    <span class="select-arrow">▾</span>
+    <span class="arrow"><Icon name="chevron-down" size={16} /></span>
   </div>
 </div>
 
 <style>
-  .select-wrap { display: flex; flex-direction: column; gap: 0.25rem; }
-
-  .select-label {
-    font-size: 0.73rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ink-1, #2d4a65);
+  .select-wrap {
+    min-width: 0;
   }
 
   .select-container {
     position: relative;
-    display: inline-flex;
+    display: flex;
+    min-width: 0;
   }
 
   .select {
     appearance: none;
-    width: 100%;
-    padding: 0.55rem 2rem 0.55rem 0.7rem;
-    border: 1px solid rgba(70, 113, 166, 0.42);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.9);
-    color: var(--ink-0, #0f253a);
-    font-size: 0.85rem;
-    font-family: inherit;
+    padding-right: var(--s5);
     cursor: pointer;
-    transition: border-color 120ms ease;
   }
 
-  .select:focus {
-    outline: 2px solid rgba(95, 143, 255, 0.6);
-    outline-offset: 1px;
-    border-color: var(--blue-0, #5e90ff);
+  .select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
-  .select:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .select-arrow {
+  .arrow {
     position: absolute;
-    right: 0.6rem;
-    top: 50%;
-    transform: translateY(-50%);
+    top: 0;
+    right: var(--s2);
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    color: var(--muted);
     pointer-events: none;
-    color: var(--ink-2, #5a7894);
-    font-size: 0.8rem;
   }
 </style>

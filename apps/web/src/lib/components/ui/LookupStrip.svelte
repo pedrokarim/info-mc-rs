@@ -3,17 +3,17 @@
   import SectionHeading from '$lib/components/ui/SectionHeading.svelte';
   import TogglePills from '$lib/components/ui/TogglePills.svelte';
 
-  export let heading = 'Lookup rapide';
-  export let description = 'Entre une adresse ou un pseudo pour ouvrir la fiche detaillee.';
-  export let action = 'Analyser';
+  export let heading = 'Recherche rapide';
+  export let description = 'Entre une adresse ou un pseudo pour ouvrir la fiche détaillée.';
+  export let action = 'Ouvrir la fiche';
   export let serverPlaceholder = 'play.hypixel.net ou 172.65.128.35:25565';
   export let playerPlaceholder = 'Notch, Dream ou UUID';
 
   let mode: 'server' | 'player' = 'server';
   let value = '';
   const modeOptions = [
-    { label: 'Server Lookup', value: 'server' },
-    { label: 'Player / Skin Lookup', value: 'player' }
+    { label: 'Serveur', value: 'server' },
+    { label: 'Joueur ou skin', value: 'player' }
   ];
 
   $: placeholder = mode === 'server' ? serverPlaceholder : playerPlaceholder;
@@ -23,11 +23,29 @@
   }
 </script>
 
-<section class="lookup-panel section-strip">
+<section class="tool-panel lookup">
   <SectionHeading title={heading} description={description} />
 
   <form class="lookup-form" onsubmit={submit}>
-    <TogglePills options={modeOptions} bind:value={mode} name="lookup-mode" ariaLabel="Mode lookup" />
+    <TogglePills options={modeOptions} bind:value={mode} name="lookup-mode" ariaLabel="Type de recherche" />
     <SearchInputRow bind:value={value} {placeholder} actionLabel={action} />
   </form>
 </section>
+
+<style>
+  /* Le panneau espace déjà ses blocs de --s3 : le titre n'ajoute pas sa propre marge. */
+  .lookup > :global(.section-head) {
+    margin-bottom: 0;
+  }
+
+  .lookup-form {
+    display: grid;
+    justify-items: start;
+    gap: var(--s3);
+    min-width: 0;
+  }
+
+  .lookup-form > :global(.input-row) {
+    width: 100%;
+  }
+</style>

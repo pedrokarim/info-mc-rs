@@ -1,5 +1,7 @@
 <script lang="ts">
+  /** Sections repliables : un cadre, une ligne par section, chevron pixel tourné quand elle est ouverte. */
   import type { Snippet } from 'svelte';
+  import Icon from './Icon.svelte';
 
   type AccordionItem = { label: string; value: string };
 
@@ -35,7 +37,7 @@
         onclick={() => toggle(item.value)}
       >
         <span class="accordion-label">{item.label}</span>
-        <span class="accordion-chevron">▾</span>
+        <span class="accordion-chevron"><Icon name="chevron-down" size={16} /></span>
       </button>
       {#if openItems.has(item.value)}
         <div class="accordion-content">
@@ -48,59 +50,58 @@
 
 <style>
   .accordion {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid rgba(84, 126, 181, 0.22);
-    border-radius: 8px;
-    overflow: hidden;
+    display: grid;
+    min-width: 0;
+    border: 2px solid var(--edge);
+    background: var(--panel);
   }
 
   .accordion-item + .accordion-item {
-    border-top: 1px solid rgba(84, 126, 181, 0.15);
+    border-top: 2px solid var(--divider);
   }
 
   .accordion-trigger {
-    width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.6rem 0.8rem;
-    background: rgba(255, 255, 255, 0.15);
-    border: none;
-    cursor: pointer;
-    transition: background 100ms;
+    gap: var(--s2);
+    width: 100%;
+    min-height: 40px;
+    padding: var(--s2) var(--s3);
+    border: 0;
+    background: transparent;
+    color: var(--ink-strong);
+    font: 700 1rem/1.3 var(--font-ui);
     text-align: left;
+    cursor: pointer;
+    transition: background-color var(--ease);
   }
 
-  .accordion-trigger:hover { background: rgba(255, 255, 255, 0.3); }
+  .accordion-trigger:hover {
+    background: var(--hover);
+  }
+
+  .accordion-trigger:focus-visible {
+    outline-offset: -2px;
+  }
 
   .accordion-label {
-    font-family: 'Teko', sans-serif;
-    font-size: 1.05rem;
-    font-weight: 600;
-    color: var(--ink-0, #0f253a);
-    line-height: 1;
+    min-width: 0;
   }
 
   .accordion-chevron {
-    font-size: 0.8rem;
-    color: var(--ink-2, #5a7894);
-    transition: transform 200ms ease;
+    display: flex;
+    flex: none;
+    color: var(--muted);
   }
 
   .accordion-item.open .accordion-chevron {
-    transform: rotate(180deg);
+    rotate: 180deg;
   }
 
   .accordion-content {
-    padding: 0.5rem 0.8rem 0.7rem;
-    font-size: 0.85rem;
-    color: var(--ink-1, #2d4a65);
-    animation: acc-open 200ms ease;
-  }
-
-  @keyframes acc-open {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: translateY(0); }
+    min-width: 0;
+    padding: 0 var(--s3) var(--s3);
+    color: var(--ink);
   }
 </style>

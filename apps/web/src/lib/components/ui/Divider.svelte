@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Séparateur : un trait de 2 px dans la couleur des séparateurs, avec un intitulé au milieu si besoin. */
   let {
     label = '',
     direction = 'horizontal',
@@ -9,7 +10,7 @@
     spacing?: 'sm' | 'md' | 'lg';
   } = $props();
 
-  const spacings = { sm: '0.4rem', md: '0.8rem', lg: '1.5rem' };
+  const spacings = { sm: 'var(--s2)', md: 'var(--s3)', lg: 'var(--s4)' };
 </script>
 
 {#if direction === 'vertical'}
@@ -26,35 +27,34 @@
 
 <style>
   .divider-h {
-    border: none;
-    height: 1px;
-    background: var(--line-0, rgba(46, 94, 143, 0.34));
+    height: 2px;
+    border: 0;
+    background: var(--divider);
   }
 
   .divider-v {
-    width: 1px;
     align-self: stretch;
-    background: var(--line-0, rgba(46, 94, 143, 0.34));
+    width: 2px;
+    background: var(--divider);
   }
 
   .divider-labeled {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: var(--s2);
+    min-width: 0;
   }
 
   .divider-line {
     flex: 1;
-    height: 1px;
-    background: var(--line-0, rgba(46, 94, 143, 0.34));
+    height: 2px;
+    background: var(--divider);
   }
 
   .divider-text {
-    font-size: 0.7rem;
+    color: var(--muted);
+    font-size: 0.88rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--ink-2, #5a7894);
     white-space: nowrap;
   }
 </style>

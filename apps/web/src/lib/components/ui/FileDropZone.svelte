@@ -1,4 +1,7 @@
 <script lang="ts">
+  /** Zone de dépôt : une zone creusée au cadre pointillé, qui passe à l'or quand un fichier la survole. */
+  import Icon from './Icon.svelte';
+
   let {
     accept = 'image/png',
     label = 'Glisser un fichier ici ou cliquer pour parcourir',
@@ -60,11 +63,7 @@
   onclick={handleClick}
   aria-label={label}
 >
-  <svg class="dropzone-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-    <polyline points="17 8 12 3 7 8" />
-    <line x1="12" y1="3" x2="12" y2="15" />
-  </svg>
+  <Icon name="upload" size={24} />
   <span class="dropzone-label">{label}</span>
   <input
     bind:this={fileInput}
@@ -79,47 +78,35 @@
 
 <style>
   .dropzone {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--s2);
     width: 100%;
-    min-height: 100px;
-    padding: 20px;
-    border: 2px dashed var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: var(--radius-md, 12px);
-    background: var(--surface-1, #edf5fa);
-    color: var(--ink-2, #5a7894);
+    min-width: 0;
+    min-height: 96px;
+    padding: var(--s4) var(--s3);
+    border: 2px dashed var(--faint);
+    background: var(--sunken);
+    color: var(--muted);
+    font: 700 0.95rem/1.4 var(--font-ui);
     cursor: pointer;
-    transition:
-      border-color var(--ease, 160ms ease),
-      background var(--ease, 160ms ease),
-      color var(--ease, 160ms ease);
-    font-family: inherit;
-    font-size: 0.82rem;
-    font-weight: 500;
+    transition: background-color var(--ease);
   }
 
   .dropzone:hover,
   .dropzone.drag-over {
-    border-color: var(--blue-0, #5e90ff);
-    background: rgba(94, 144, 255, 0.06);
-    color: var(--blue-0, #5e90ff);
-  }
-
-  .dropzone:focus-visible {
-    outline: 2px solid rgba(94, 144, 255, 0.5);
-    outline-offset: 2px;
-  }
-
-  .dropzone-icon {
-    opacity: 0.6;
+    border-color: var(--accent);
+    background: var(--selected);
+    color: var(--ink-strong);
   }
 
   .dropzone-label {
+    max-width: 100%;
     text-align: center;
-    line-height: 1.4;
+    overflow-wrap: anywhere;
   }
 
   .dropzone-input {

@@ -1,9 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { browser } from '$app/environment';
-  import Card from '$lib/components/ui/Card.svelte';
   import Input from '$lib/components/ui/Input.svelte';
-  import Tabs from '$lib/components/ui/Tabs.svelte';
   import { captureToolUsedOnce } from '$lib/analytics';
   import {
     createSeedMapStore, TILE_SIZE, randomSeed,
@@ -25,6 +23,10 @@
   let fromY = $state('');
   let fromZ = $state('');
   const NETHER_RATIO = 8;
+
+  /** Distance en blocs à la française : virgule décimale, deux chiffres au plus. */
+  const blocksFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+  const formatBlocks = (n: number) => blocksFormat.format(n);
 
   let converted = $derived.by(() => {
     const x = parseFloat(fromX);
@@ -78,8 +80,8 @@
     const y2 = isNaN(parseFloat(distY2)) ? 0 : parseFloat(distY2);
     const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
     return {
-      dist2d: Math.sqrt(dx * dx + dz * dz).toFixed(2),
-      dist3d: Math.sqrt(dx * dx + dy * dy + dz * dz).toFixed(2),
+      dist2d: formatBlocks(Math.sqrt(dx * dx + dz * dz)),
+      dist3d: formatBlocks(Math.sqrt(dx * dx + dy * dy + dz * dz)),
       dx, dy, dz, p1: { x: x1, z: z1 }, p2: { x: x2, z: z2 },
     };
   });
@@ -106,7 +108,7 @@
    * Y brancher un événement direct produirait une trentaine d'envois pour
    * une seule utilisation, et mesurerait la longueur du nombre saisi plutôt
    * que l'usage. `captureToolUsedOnce` ne garde que le premier résultat
-   * valide par onglet — la seule chose qu'on cherchait à savoir.
+   * valide par onglet : la seule chose qu'on cherchait à savoir.
    *
    * Aucune coordonnée n'est transmise : ce sont les positions du monde du
    * visiteur, et l'onglet suffit à dire quel calcul a servi.
@@ -122,7 +124,7 @@
     { label: 'Convertisseur', value: 'converter' },
     { label: 'Chunk / Région', value: 'chunk' },
     { label: 'Distance', value: 'distance' },
-    { label: 'Spawn Chunks', value: 'spawn' },
+    { label: 'Chunks du spawn', value: 'spawn' },
   ];
 
   const dimensions: { label: string; value: Dimension }[] = [
@@ -140,11 +142,46 @@
      Each map panel has its own camera & canvas ref.
      ═══════════════════════════════════════════════ */
 
+  /* Couleurs du dessin sur les cartes (canevas). Le canevas ne lit pas les jetons CSS, et la
+     carte reste sombre dans les deux thèmes, comme une carte du jeu : ces valeurs restent en dur.
+     Une teinte par dimension, puis les repères posés par-dessus les biomes. */
   const DIM_COLORS: Record<Dimension, { bg: string; grid: string; accent: string; label: string }> = {
     overworld: { bg: '#1a2a1a', grid: 'rgba(80,180,80,0.12)', accent: '#55cc55', label: 'Overworld' },
     nether:    { bg: '#2a1a1a', grid: 'rgba(200,80,60,0.12)', accent: '#dd5533', label: 'Nether' },
-    end:       { bg: '#1a1a2e', grid: 'rgba(180,140,255,0.12)', accent: '#bb88ff', label: 'The End' },
+    end:       { bg: '#1a1a2e', grid: 'rgba(180,140,255,0.12)', accent: '#bb88ff', label: 'End' },
   };
+
+  const MAP_COLORS = {
+    regionGrid: 'rgba(255, 160, 50, 0.25)',
+    origin: 'rgba(255, 60, 60, 0.5)',
+    originText: 'rgba(255, 60, 60, 0.7)',
+    pinShadow: 'rgba(0, 0, 0, 0.3)',
+    pinOutline: 'rgba(0, 0, 0, 0.3)',
+    pinDot: 'rgba(255, 255, 255, 0.9)',
+    labelBg: 'rgba(0, 0, 0, 0.6)',
+    labelInk: '#ffffff',
+    coordBg: 'rgba(0, 0, 0, 0.5)',
+    coordInk: 'rgba(255, 255, 255, 0.85)',
+    hoverBg: 'rgba(0, 0, 0, 0.65)',
+    hoverInk: 'rgba(255, 255, 255, 0.85)',
+    chunkFill: 'rgba(242, 201, 76, 0.15)',
+    chunkStroke: 'rgba(242, 201, 76, 0.6)',
+    regionStroke: 'rgba(255, 160, 50, 0.3)',
+    lazyFill: 'rgba(255, 200, 50, 0.06)',
+    lazyStroke: 'rgba(255, 200, 50, 0.3)',
+    lazyText: 'rgba(255, 200, 50, 0.7)',
+    activeFill: 'rgba(80, 220, 120, 0.1)',
+    activeStroke: 'rgba(80, 220, 120, 0.5)',
+    activeText: 'rgba(80, 220, 120, 0.8)',
+    distanceLine: 'rgba(255, 255, 255, 0.4)',
+    markerBlock: '#f2c94c',
+    markerA: '#5ecc77',
+    markerB: '#ee6655',
+    markerSpawn: '#ffcc33',
+  };
+
+  /** Police des textes dessinés sur la carte : celle du site (le canevas ne lit pas --font-ui). */
+  const MAP_FONT = '"Atkinson Hyperlegible", system-ui, sans-serif';
 
   // We have up to 2 canvases (for converter dual-map) + 1 for other tabs
   interface MapPanel {
@@ -272,10 +309,10 @@
     // Markers
     for (const m of p.markers) drawMarker(ctx, p, m);
     // Dim label
-    ctx.font = '700 11px "Teko", sans-serif';
+    ctx.font = `700 12px ${MAP_FONT}`;
     ctx.fillStyle = colors.accent;
     ctx.globalAlpha = 0.6;
-    ctx.fillText(colors.label.toUpperCase(), 10, 18);
+    ctx.fillText(colors.label, 8, 20);
     ctx.globalAlpha = 1;
     // Hover
     if (p.hoverActive) drawHoverInfo(ctx, p, w, h);
@@ -319,7 +356,7 @@
     ctx.stroke();
     if (blockStep < regionSize) {
       const rsX = Math.floor(tl.x / regionSize) * regionSize, rsZ = Math.floor(tl.z / regionSize) * regionSize;
-      ctx.strokeStyle = 'rgba(255, 160, 50, 0.25)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      ctx.strokeStyle = MAP_COLORS.regionGrid; ctx.lineWidth = 1.5; ctx.beginPath();
       for (let bx = rsX; bx <= br.x; bx += regionSize) { const sx = w2s(p, bx, 0).x; ctx.moveTo(sx, 0); ctx.lineTo(sx, p.h); }
       for (let bz = rsZ; bz <= br.z; bz += regionSize) { const sy = w2s(p, 0, bz).y; ctx.moveTo(0, sy); ctx.lineTo(p.w, sy); }
       ctx.stroke();
@@ -328,51 +365,51 @@
 
   function drawCrosshair(ctx: CanvasRenderingContext2D, p: MapPanel, w: number, h: number) {
     const o = w2s(p, 0, 0);
-    ctx.strokeStyle = 'rgba(255,60,60,0.5)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath();
+    ctx.strokeStyle = MAP_COLORS.origin; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath();
     ctx.moveTo(o.x, 0); ctx.lineTo(o.x, h); ctx.moveTo(0, o.y); ctx.lineTo(w, o.y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(255,60,60,0.7)'; ctx.font = '600 10px "Chakra Petch", sans-serif'; ctx.fillText('0, 0', o.x + 4, o.y - 4);
+    ctx.fillStyle = MAP_COLORS.originText; ctx.font = `700 11px ${MAP_FONT}`; ctx.fillText('0, 0', o.x + 4, o.y - 4);
   }
 
   function drawMarker(ctx: CanvasRenderingContext2D, p: MapPanel, m: MarkerDef) {
     const s = w2s(p, m.x, m.z);
     // Shadow
-    ctx.beginPath(); ctx.ellipse(s.x, s.y + 14, 5, 2, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(s.x, s.y + 14, 5, 2, 0, 0, Math.PI * 2); ctx.fillStyle = MAP_COLORS.pinShadow; ctx.fill();
     // Pin
     ctx.beginPath(); ctx.moveTo(s.x, s.y + 12);
     ctx.bezierCurveTo(s.x - 8, s.y - 2, s.x - 8, s.y - 14, s.x, s.y - 16);
     ctx.bezierCurveTo(s.x + 8, s.y - 14, s.x + 8, s.y - 2, s.x, s.y + 12);
-    ctx.fillStyle = m.color; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.arc(s.x, s.y - 4, 3, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+    ctx.fillStyle = m.color; ctx.fill(); ctx.strokeStyle = MAP_COLORS.pinOutline; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s.x, s.y - 4, 3, 0, Math.PI * 2); ctx.fillStyle = MAP_COLORS.pinDot; ctx.fill();
     // Label
-    ctx.font = '700 11px "Chakra Petch", sans-serif';
+    ctx.font = `700 11px ${MAP_FONT}`;
     const tw = ctx.measureText(m.label).width;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.roundRect(s.x - tw / 2 - 4, s.y - 32, tw + 8, 14, 3); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(m.label, s.x - tw / 2, s.y - 22);
-    // Coords
-    ctx.font = '600 9px "JetBrains Mono", monospace';
+    ctx.fillStyle = MAP_COLORS.labelBg; ctx.fillRect(s.x - tw / 2 - 4, s.y - 32, tw + 8, 14);
+    ctx.fillStyle = MAP_COLORS.labelInk; ctx.fillText(m.label, s.x - tw / 2, s.y - 21);
+    // Coordonnées
+    ctx.font = `700 10px ${MAP_FONT}`;
     const ct = `${m.x}, ${m.z}`, ctw = ctx.measureText(ct).width;
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.roundRect(s.x - ctw / 2 - 3, s.y + 16, ctw + 6, 13, 3); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(ct, s.x - ctw / 2, s.y + 26);
+    ctx.fillStyle = MAP_COLORS.coordBg; ctx.fillRect(s.x - ctw / 2 - 3, s.y + 16, ctw + 6, 13);
+    ctx.fillStyle = MAP_COLORS.coordInk; ctx.fillText(ct, s.x - ctw / 2, s.y + 26);
   }
 
   function drawHoverInfo(ctx: CanvasRenderingContext2D, p: MapPanel, w: number, h: number) {
     const chX = Math.floor(p.hoverX / 16), chZ = Math.floor(p.hoverZ / 16);
-    const text = `X: ${p.hoverX}  Z: ${p.hoverZ}  |  Chunk: ${chX}, ${chZ}`;
-    ctx.font = '600 10px "JetBrains Mono", monospace';
+    const text = `X ${p.hoverX}   Z ${p.hoverZ}   chunk ${chX}, ${chZ}`;
+    ctx.font = `700 11px ${MAP_FONT}`;
     const tw = ctx.measureText(text).width;
-    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.beginPath(); ctx.roundRect(8, h - 26, tw + 12, 20, 4); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(text, 14, h - 12);
+    ctx.fillStyle = MAP_COLORS.hoverBg; ctx.fillRect(8, h - 28, tw + 16, 20);
+    ctx.fillStyle = MAP_COLORS.hoverInk; ctx.fillText(text, 16, h - 14);
   }
 
   function drawChunkHighlight(ctx: CanvasRenderingContext2D, p: MapPanel, info: NonNullable<typeof chunkInfo>) {
     const tl = w2s(p, info.chunk.x * 16, info.chunk.z * 16);
     const br = w2s(p, info.chunk.x * 16 + 16, info.chunk.z * 16 + 16);
-    ctx.fillStyle = 'rgba(94,144,255,0.15)'; ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
-    ctx.strokeStyle = 'rgba(94,144,255,0.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+    ctx.fillStyle = MAP_COLORS.chunkFill; ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+    ctx.strokeStyle = MAP_COLORS.chunkStroke; ctx.lineWidth = 1.5; ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
     // Region
     const rtl = w2s(p, info.region.x * 512, info.region.z * 512);
     const rbr = w2s(p, info.region.x * 512 + 512, info.region.z * 512 + 512);
-    ctx.strokeStyle = 'rgba(255,160,50,0.3)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = MAP_COLORS.regionStroke; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
     ctx.strokeRect(rtl.x, rtl.y, rbr.x - rtl.x, rbr.y - rtl.y); ctx.setLineDash([]);
   }
 
@@ -380,47 +417,47 @@
     if (!spawnChunks) return;
     const ltl = w2s(p, spawnChunks.lazyFrom.x, spawnChunks.lazyFrom.z);
     const lbr = w2s(p, spawnChunks.lazyTo.x + 1, spawnChunks.lazyTo.z + 1);
-    ctx.fillStyle = 'rgba(255,200,50,0.06)'; ctx.fillRect(ltl.x, ltl.y, lbr.x - ltl.x, lbr.y - ltl.y);
-    ctx.strokeStyle = 'rgba(255,200,50,0.3)'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+    ctx.fillStyle = MAP_COLORS.lazyFill; ctx.fillRect(ltl.x, ltl.y, lbr.x - ltl.x, lbr.y - ltl.y);
+    ctx.strokeStyle = MAP_COLORS.lazyStroke; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
     ctx.strokeRect(ltl.x, ltl.y, lbr.x - ltl.x, lbr.y - ltl.y); ctx.setLineDash([]);
     const atl = w2s(p, spawnChunks.from.x, spawnChunks.from.z);
     const abr = w2s(p, spawnChunks.to.x + 1, spawnChunks.to.z + 1);
-    ctx.fillStyle = 'rgba(80,220,120,0.1)'; ctx.fillRect(atl.x, atl.y, abr.x - atl.x, abr.y - atl.y);
-    ctx.strokeStyle = 'rgba(80,220,120,0.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(atl.x, atl.y, abr.x - atl.x, abr.y - atl.y);
-    ctx.font = '600 10px "Chakra Petch", sans-serif';
-    ctx.fillStyle = 'rgba(80,220,120,0.8)'; ctx.fillText('Active 19×19', atl.x + 4, atl.y + 14);
-    ctx.fillStyle = 'rgba(255,200,50,0.7)'; ctx.fillText('Lazy 23×23', ltl.x + 4, ltl.y + 14);
+    ctx.fillStyle = MAP_COLORS.activeFill; ctx.fillRect(atl.x, atl.y, abr.x - atl.x, abr.y - atl.y);
+    ctx.strokeStyle = MAP_COLORS.activeStroke; ctx.lineWidth = 1.5; ctx.strokeRect(atl.x, atl.y, abr.x - atl.x, abr.y - atl.y);
+    ctx.font = `700 11px ${MAP_FONT}`;
+    ctx.fillStyle = MAP_COLORS.activeText; ctx.fillText('Zone active 19×19', atl.x + 4, atl.y + 14);
+    ctx.fillStyle = MAP_COLORS.lazyText; ctx.fillText('Zone partielle 23×23', ltl.x + 4, ltl.y + 14);
   }
 
   function drawDistanceLine(ctx: CanvasRenderingContext2D, p: MapPanel) {
     if (!distance) return;
     const p1 = w2s(p, distance.p1.x, distance.p1.z);
     const p2 = w2s(p, distance.p2.x, distance.p2.z);
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = MAP_COLORS.distanceLine; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.setLineDash([]);
     const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
     const label = `${distance.dist2d} blocs`;
-    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.font = `700 11px ${MAP_FONT}`;
     const tw = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.roundRect(mx - tw / 2 - 5, my - 8, tw + 10, 16, 4); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(label, mx - tw / 2, my + 4);
+    ctx.fillStyle = MAP_COLORS.labelBg; ctx.fillRect(mx - tw / 2 - 5, my - 8, tw + 10, 16);
+    ctx.fillStyle = MAP_COLORS.labelInk; ctx.fillText(label, mx - tw / 2, my + 4);
   }
 
   // ── Derived markers (NOT in render loop to avoid retriggering $effect) ──
   let markersFrom: MarkerDef[] = $derived(
-    converted ? [{ x: converted.srcX, z: converted.srcZ, color: DIM_COLORS[fromDimension].accent, label: 'Origin' }] : []
+    converted ? [{ x: converted.srcX, z: converted.srcZ, color: DIM_COLORS[fromDimension].accent, label: 'Départ' }] : []
   );
   let markersTo: MarkerDef[] = $derived(
     converted && (fromDimension as string) !== (toDimension as string) && (fromDimension as string) !== 'end' && (toDimension as string) !== 'end'
-      ? [{ x: converted.x, z: converted.z, color: DIM_COLORS[toDimension].accent, label: 'Destination' }] : []
+      ? [{ x: converted.x, z: converted.z, color: DIM_COLORS[toDimension].accent, label: 'Arrivée' }] : []
   );
   let markersSingle: MarkerDef[] = $derived.by(() => {
-    if (activeTab === 'chunk' && chunkInfo) return [{ x: chunkInfo.block.x, z: chunkInfo.block.z, color: '#5e90ff', label: 'Block' }];
+    if (activeTab === 'chunk' && chunkInfo) return [{ x: chunkInfo.block.x, z: chunkInfo.block.z, color: MAP_COLORS.markerBlock, label: 'Bloc' }];
     if (activeTab === 'distance' && distance) return [
-      { x: distance.p1.x, z: distance.p1.z, color: '#5ecc77', label: 'A' },
-      { x: distance.p2.x, z: distance.p2.z, color: '#ee6655', label: 'B' },
+      { x: distance.p1.x, z: distance.p1.z, color: MAP_COLORS.markerA, label: 'A' },
+      { x: distance.p2.x, z: distance.p2.z, color: MAP_COLORS.markerB, label: 'B' },
     ];
-    if (activeTab === 'spawn' && spawnChunks) return [{ x: spawnChunks.spawnBlock.x, z: spawnChunks.spawnBlock.z, color: '#ffcc33', label: 'Spawn' }];
+    if (activeTab === 'spawn' && spawnChunks) return [{ x: spawnChunks.spawnBlock.x, z: spawnChunks.spawnBlock.z, color: MAP_COLORS.markerSpawn, label: 'Apparition' }];
     return [];
   });
 
@@ -622,281 +659,321 @@
 
 <div class="calc-root">
   <div class="seed-row">
-    <Input label="Seed (optionnel)" placeholder="Entrez une seed pour afficher les biomes" bind:value={seedInput} oninput={handleSeedChange} />
+    <Input label="Seed (facultative)" placeholder="Entre une seed pour afficher les biomes" bind:value={seedInput} oninput={handleSeedChange} />
   </div>
 
-  <Tabs items={tabs} bind:selected={activeTab} />
+  <div class="seg seg-wrap tabs" role="group" aria-label="Calcul">
+    {#each tabs as tab}
+      <button type="button" class="btn" aria-pressed={activeTab === tab.value} onclick={() => { activeTab = tab.value; }}>{tab.label}</button>
+    {/each}
+  </div>
 
-  <div class="calc-body">
-    {#if activeTab === 'converter'}
-      <!-- Converter: controls + 2 maps -->
-      <Card variant="elevated" padding="lg">
-        <div class="dim-row">
-          <div class="dim-select">
-            <span class="dim-label">De</span>
-            <div class="dim-pills">
-              {#each dimensions as dim}
-                <button class="dim-pill" class:active={fromDimension === dim.value} onclick={() => { fromDimension = dim.value; }}>{dim.label}</button>
-              {/each}
-            </div>
-          </div>
-          <button class="swap-btn" onclick={swapDimensions} title="Inverser">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7 16l-4-4 4-4" /><path d="M17 8l4 4-4 4" /><path d="M3 12h18" />
-            </svg>
-          </button>
-          <div class="dim-select">
-            <span class="dim-label">Vers</span>
-            <div class="dim-pills">
-              {#each dimensions as dim}
-                <button class="dim-pill" class:active={toDimension === dim.value} onclick={() => { toDimension = dim.value; }}>{dim.label}</button>
-              {/each}
-            </div>
+  {#if activeTab === 'converter'}
+    <!-- Convertisseur : réglages, puis une carte par dimension -->
+    <section class="tool-panel">
+      <div class="dim-row">
+        <div class="dim-select">
+          <span class="label">De</span>
+          <div class="seg seg-fill" role="group" aria-label="Dimension de départ">
+            {#each dimensions as dim}
+              <button type="button" class="btn btn-sm" aria-pressed={fromDimension === dim.value} onclick={() => { fromDimension = dim.value; }}>{dim.label}</button>
+            {/each}
           </div>
         </div>
-
-        <div class="coord-grid">
-          <Input label="X" placeholder="0" bind:value={fromX} type="number" />
-          <Input label="Y" placeholder="64" bind:value={fromY} type="number" />
-          <Input label="Z" placeholder="0" bind:value={fromZ} type="number" />
-        </div>
-
-        {#if converted}
-          <div class="result-card">
-            <span class="result-label">Résultat</span>
-            <div class="result-coords">
-              <div class="result-coord"><span class="coord-axis">X</span><span class="coord-val">{converted.x}</span></div>
-              <div class="result-coord"><span class="coord-axis">Y</span><span class="coord-val">{converted.y}</span></div>
-              <div class="result-coord"><span class="coord-axis">Z</span><span class="coord-val">{converted.z}</span></div>
-            </div>
-            {#if fromDimension === toDimension}
-              <span class="result-note">Même dimension — coordonnées identiques.</span>
-            {:else if fromDimension === 'end' || toDimension === 'end'}
-              <span class="result-note">L'End n'a pas de conversion avec les autres dimensions.</span>
-            {:else}
-              <span class="result-note">Ratio {fromDimension === 'overworld' ? '÷' : '×'}{NETHER_RATIO} sur X et Z</span>
-            {/if}
+        <button type="button" class="btn btn-sm swap-btn" onclick={swapDimensions}>Inverser</button>
+        <div class="dim-select">
+          <span class="label">Vers</span>
+          <div class="seg seg-fill" role="group" aria-label="Dimension d’arrivée">
+            {#each dimensions as dim}
+              <button type="button" class="btn btn-sm" aria-pressed={toDimension === dim.value} onclick={() => { toDimension = dim.value; }}>{dim.label}</button>
+            {/each}
           </div>
-        {/if}
-      </Card>
+        </div>
+      </div>
 
-      <div class="dual-maps">
-        <div class="map-panel">
-          <canvas
+      <div class="coord-grid">
+        <Input label="X" placeholder="0" bind:value={fromX} type="number" />
+        <Input label="Y" placeholder="64" bind:value={fromY} type="number" />
+        <Input label="Z" placeholder="0" bind:value={fromZ} type="number" />
+      </div>
+
+      {#if converted}
+        <div class="result">
+          <span class="label">Résultat</span>
+          <dl class="result-coords">
+            <div><dt>X</dt><dd>{converted.x}</dd></div>
+            <div><dt>Y</dt><dd>{converted.y}</dd></div>
+            <div><dt>Z</dt><dd>{converted.z}</dd></div>
+          </dl>
+          {#if fromDimension === toDimension}
+            <p class="note">Même dimension : les coordonnées ne changent pas.</p>
+          {:else if fromDimension === 'end' || toDimension === 'end'}
+            <p class="note">L’End n’a pas de conversion avec les autres dimensions.</p>
+          {:else}
+            <p class="note">X et Z {fromDimension === 'overworld' ? 'divisés' : 'multipliés'} par {NETHER_RATIO}</p>
+          {/if}
+        </div>
+      {/if}
+    </section>
+
+    <div class="dual-maps">
+      <div class="map-panel sunken">
+        <canvas
             bind:this={panelFrom.el}
             class="map-canvas"
+            aria-label="Carte : glisse pour te déplacer, molette pour zoomer"
             onpointerdown={(e) => onPointerDown(panelFrom, e)}
             onpointermove={(e) => onPointerMove(panelFrom, e)}
             onpointerup={() => onPointerUp(panelFrom)}
             onpointerleave={() => onPointerLeave(panelFrom)}
             onwheel={(e) => onWheel(panelFrom, e)}
           ></canvas>
-        </div>
-        <div class="map-panel">
-          <canvas
+      </div>
+      <div class="map-panel sunken">
+        <canvas
             bind:this={panelTo.el}
             class="map-canvas"
+            aria-label="Carte : glisse pour te déplacer, molette pour zoomer"
             onpointerdown={(e) => onPointerDown(panelTo, e)}
             onpointermove={(e) => onPointerMove(panelTo, e)}
             onpointerup={() => onPointerUp(panelTo)}
             onpointerleave={() => onPointerLeave(panelTo)}
             onwheel={(e) => onWheel(panelTo, e)}
           ></canvas>
-        </div>
       </div>
+    </div>
 
-    {:else if activeTab === 'chunk'}
-      <div class="single-layout">
-        <Card variant="elevated" padding="lg">
-          <span class="section-label">Trouver le chunk et la région</span>
-          <div class="coord-grid coord-grid--2col">
-            <Input label="Block X" placeholder="0" bind:value={chunkX} type="number" />
-            <Input label="Block Z" placeholder="0" bind:value={chunkZ} type="number" />
-          </div>
-          {#if chunkInfo}
-            <div class="result-card">
-              <div class="info-grid">
-                <div class="info-item"><span class="info-key">Chunk</span><span class="info-val">{chunkInfo.chunk.x}, {chunkInfo.chunk.z}</span></div>
-                <div class="info-item"><span class="info-key">Région</span><span class="info-val">{chunkInfo.region.x}, {chunkInfo.region.z}</span></div>
-                <div class="info-item"><span class="info-key">Fichier</span><span class="info-val mono">{chunkInfo.regionFile}</span></div>
-                <div class="info-item"><span class="info-key">Dans le chunk</span><span class="info-val">{chunkInfo.localBlock.x}, {chunkInfo.localBlock.z}</span></div>
-              </div>
-            </div>
-          {/if}
-        </Card>
-        <div class="map-panel map-panel--full">
-          <canvas
+  {:else if activeTab === 'chunk'}
+    <div class="tool-layout">
+      <section class="tool-panel">
+        <h3>Trouver le chunk et la région</h3>
+        <div class="coord-grid coord-grid--2col">
+          <Input label="Bloc X" placeholder="0" bind:value={chunkX} type="number" />
+          <Input label="Bloc Z" placeholder="0" bind:value={chunkZ} type="number" />
+        </div>
+        {#if chunkInfo}
+          <dl class="facts">
+            <dt>Chunk</dt><dd>{chunkInfo.chunk.x}, {chunkInfo.chunk.z}</dd>
+            <dt>Région</dt><dd>{chunkInfo.region.x}, {chunkInfo.region.z}</dd>
+            <dt>Fichier</dt><dd><code>{chunkInfo.regionFile}</code></dd>
+            <dt>Dans le chunk</dt><dd>{chunkInfo.localBlock.x}, {chunkInfo.localBlock.z}</dd>
+          </dl>
+        {/if}
+      </section>
+      <div class="map-panel map-panel--full sunken">
+        <canvas
             bind:this={panelSingle.el}
             class="map-canvas"
+            aria-label="Carte : glisse pour te déplacer, molette pour zoomer"
             onpointerdown={(e) => onPointerDown(panelSingle, e)}
             onpointermove={(e) => onPointerMove(panelSingle, e)}
             onpointerup={() => onPointerUp(panelSingle)}
             onpointerleave={() => onPointerLeave(panelSingle)}
             onwheel={(e) => onWheel(panelSingle, e)}
           ></canvas>
-        </div>
       </div>
+    </div>
 
-    {:else if activeTab === 'distance'}
-      <div class="single-layout">
-        <Card variant="elevated" padding="lg">
-          <span class="section-label">Calculer la distance</span>
-          <div class="point-row"><span class="point-label">Point A</span>
-            <div class="coord-grid">
-              <Input label="X" placeholder="0" bind:value={distX1} type="number" />
-              <Input label="Y" placeholder="64" bind:value={distY1} type="number" />
-              <Input label="Z" placeholder="0" bind:value={distZ1} type="number" />
-            </div>
+  {:else if activeTab === 'distance'}
+    <div class="tool-layout">
+      <section class="tool-panel">
+        <h3>Calculer la distance</h3>
+        <div>
+          <span class="label">Point A</span>
+          <div class="coord-grid">
+            <Input label="X" placeholder="0" bind:value={distX1} type="number" />
+            <Input label="Y" placeholder="64" bind:value={distY1} type="number" />
+            <Input label="Z" placeholder="0" bind:value={distZ1} type="number" />
           </div>
-          <div class="point-row"><span class="point-label">Point B</span>
-            <div class="coord-grid">
-              <Input label="X" placeholder="0" bind:value={distX2} type="number" />
-              <Input label="Y" placeholder="64" bind:value={distY2} type="number" />
-              <Input label="Z" placeholder="0" bind:value={distZ2} type="number" />
-            </div>
+        </div>
+        <div>
+          <span class="label">Point B</span>
+          <div class="coord-grid">
+            <Input label="X" placeholder="0" bind:value={distX2} type="number" />
+            <Input label="Y" placeholder="64" bind:value={distY2} type="number" />
+            <Input label="Z" placeholder="0" bind:value={distZ2} type="number" />
           </div>
-          {#if distance}
-            <div class="result-card">
-              <div class="info-grid">
-                <div class="info-item"><span class="info-key">Distance 2D</span><span class="info-val">{distance.dist2d} blocs</span></div>
-                <div class="info-item"><span class="info-key">Distance 3D</span><span class="info-val">{distance.dist3d} blocs</span></div>
-                <div class="info-item"><span class="info-key">Différence</span><span class="info-val">ΔX={distance.dx}  ΔY={distance.dy}  ΔZ={distance.dz}</span></div>
-              </div>
-            </div>
-          {/if}
-        </Card>
-        <div class="map-panel map-panel--full">
-          <canvas
+        </div>
+        {#if distance}
+          <dl class="facts">
+            <dt>Distance 2D</dt><dd>{distance.dist2d}&nbsp;blocs</dd>
+            <dt>Distance 3D</dt><dd>{distance.dist3d}&nbsp;blocs</dd>
+            <dt>Écart</dt><dd>ΔX {distance.dx}, ΔY {distance.dy}, ΔZ {distance.dz}</dd>
+          </dl>
+        {/if}
+      </section>
+      <div class="map-panel map-panel--full sunken">
+        <canvas
             bind:this={panelSingle.el}
             class="map-canvas"
+            aria-label="Carte : glisse pour te déplacer, molette pour zoomer"
             onpointerdown={(e) => onPointerDown(panelSingle, e)}
             onpointermove={(e) => onPointerMove(panelSingle, e)}
             onpointerup={() => onPointerUp(panelSingle)}
             onpointerleave={() => onPointerLeave(panelSingle)}
             onwheel={(e) => onWheel(panelSingle, e)}
           ></canvas>
-        </div>
       </div>
+    </div>
 
-    {:else if activeTab === 'spawn'}
-      <div class="single-layout">
-        <Card variant="elevated" padding="lg">
-          <span class="section-label">Spawn Chunks</span>
-          <p class="section-hint">Entrez les coordonnées du spawn pour visualiser la zone toujours chargée.</p>
-          <div class="coord-grid coord-grid--2col">
-            <Input label="Spawn X" placeholder="0" bind:value={spawnX} type="number" />
-            <Input label="Spawn Z" placeholder="0" bind:value={spawnZ} type="number" />
-          </div>
-          {#if spawnChunks}
-            <div class="result-card">
-              <div class="info-grid">
-                <div class="info-item"><span class="info-key">Chunk central</span><span class="info-val">{spawnChunks.center.x}, {spawnChunks.center.z}</span></div>
-                <div class="info-item"><span class="info-key">Active (19×19)</span><span class="info-val">({spawnChunks.from.x}, {spawnChunks.from.z}) → ({spawnChunks.to.x}, {spawnChunks.to.z})</span></div>
-                <div class="info-item"><span class="info-key">Lazy (23×23)</span><span class="info-val">({spawnChunks.lazyFrom.x}, {spawnChunks.lazyFrom.z}) → ({spawnChunks.lazyTo.x}, {spawnChunks.lazyTo.z})</span></div>
-              </div>
-              <span class="result-note">Les spawn chunks restent chargés en permanence. La zone lazy a un tick rate réduit.</span>
-            </div>
-          {/if}
-        </Card>
-        <div class="map-panel map-panel--full">
-          <canvas
+  {:else if activeTab === 'spawn'}
+    <div class="tool-layout">
+      <section class="tool-panel">
+        <h3>Chunks du spawn</h3>
+        <p class="note">Entre les coordonnées du point d’apparition pour voir la zone toujours chargée.</p>
+        <div class="coord-grid coord-grid--2col">
+          <Input label="Spawn X" placeholder="0" bind:value={spawnX} type="number" />
+          <Input label="Spawn Z" placeholder="0" bind:value={spawnZ} type="number" />
+        </div>
+        {#if spawnChunks}
+          <dl class="facts">
+            <dt>Chunk central</dt><dd>{spawnChunks.center.x}, {spawnChunks.center.z}</dd>
+            <dt>Zone active (19×19)</dt><dd>de ({spawnChunks.from.x}, {spawnChunks.from.z}) à ({spawnChunks.to.x}, {spawnChunks.to.z})</dd>
+            <dt>Zone partielle (23×23)</dt><dd>de ({spawnChunks.lazyFrom.x}, {spawnChunks.lazyFrom.z}) à ({spawnChunks.lazyTo.x}, {spawnChunks.lazyTo.z})</dd>
+          </dl>
+          <p class="note">Les chunks du spawn restent chargés en permanence. La zone partielle reçoit moins de mises à jour (ticks).</p>
+        {/if}
+      </section>
+      <div class="map-panel map-panel--full sunken">
+        <canvas
             bind:this={panelSingle.el}
             class="map-canvas"
+            aria-label="Carte : glisse pour te déplacer, molette pour zoomer"
             onpointerdown={(e) => onPointerDown(panelSingle, e)}
             onpointermove={(e) => onPointerMove(panelSingle, e)}
             onpointerup={() => onPointerUp(panelSingle)}
             onpointerleave={() => onPointerLeave(panelSingle)}
             onwheel={(e) => onWheel(panelSingle, e)}
           ></canvas>
-        </div>
       </div>
-    {/if}
-  </div>
+    </div>
+  {/if}
 </div>
 
 <style>
-  .calc-root { display: flex; flex-direction: column; gap: 0.75rem; }
+  /* Seed, onglets, contenu : écart de panneau. */
+  .calc-root {
+    display: grid;
+    gap: var(--s4);
+    min-width: 0;
+  }
 
-  .seed-row { max-width: 480px; }
+  .seed-row {
+    max-width: 480px;
+  }
 
-  .calc-body { display: flex; flex-direction: column; gap: 1rem; }
 
-  /* ── Dual maps (converter) ── */
+  .dim-row {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--s3);
+    min-width: 0;
+  }
+
+  .dim-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .swap-btn {
+    flex: none;
+  }
+
+  .coord-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s2);
+  }
+
+  .coord-grid--2col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .result-coords {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s2);
+    margin: 0;
+  }
+
+  .result-coords > div {
+    min-width: 0;
+    padding: var(--s2) var(--s3);
+    background: var(--sunken);
+    border: 2px solid var(--edge);
+    box-shadow: var(--bevel-sunken);
+  }
+
+  .result-coords dt {
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .result-coords dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink-strong);
+    font-size: 1.4rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .note {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .result .note {
+    margin-top: var(--s2);
+  }
+
   .dual-maps {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s4);
   }
 
   .map-panel {
     position: relative;
-    border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: var(--radius-lg, 16px);
+    height: 320px;
+    min-width: 0;
     overflow: hidden;
-    background: #111;
-    min-height: 320px;
   }
 
-  .map-panel--full { min-height: 400px; }
-
-  .map-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
-  .map-canvas:active { cursor: grabbing; }
-
-  /* ── Single layout (controls + map side by side) ── */
-  .single-layout {
-    display: grid;
-    grid-template-columns: 420px 1fr;
-    gap: 1rem;
-    min-height: 420px;
+  .map-panel--full {
+    height: 440px;
   }
 
-  /* ── Sections ── */
-  .section-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2, #5a7894); margin-bottom: 0.3rem; }
-  .section-hint { font-size: 0.82rem; color: var(--ink-2, #5a7894); margin: 0 0 0.5rem; line-height: 1.4; }
+  .map-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
 
-  /* ── Dimension pills ── */
-  .dim-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.4rem 0 0.6rem; }
-  .dim-select { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; min-width: 0; }
-  .dim-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2, #5a7894); }
-  .dim-pills { display: flex; border: 1px solid rgba(70, 113, 166, 0.35); border-radius: 6px; overflow: hidden; }
-  .dim-pill { flex: 1; padding: 0.35rem 0.4rem; font-size: 0.72rem; font-family: inherit; font-weight: 600; border: none; background: rgba(255, 255, 255, 0.5); color: var(--ink-1, #2d4a65); cursor: pointer; transition: background 120ms ease, color 120ms ease; }
-  .dim-pill:not(:last-child) { border-right: 1px solid rgba(70, 113, 166, 0.25); }
-  .dim-pill:hover { background: rgba(94, 144, 255, 0.08); }
-  .dim-pill.active { background: var(--blue-0, #5e90ff); color: #fff; }
-  .swap-btn { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid rgba(70, 113, 166, 0.35); border-radius: 6px; background: rgba(255, 255, 255, 0.5); color: var(--ink-2, #5a7894); cursor: pointer; transition: background 120ms ease, color 120ms ease; flex-shrink: 0; margin-top: 0.8rem; }
-  .swap-btn:hover { background: rgba(94, 144, 255, 0.1); color: var(--blue-0, #5e90ff); }
-
-  /* ── Coord inputs ── */
-  .coord-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-  .coord-grid--2col { grid-template-columns: repeat(2, 1fr); }
-
-  /* ── Results ── */
-  .result-card { margin-top: 0.8rem; padding: 0.7rem 0.8rem; background: rgba(94, 144, 255, 0.06); border: 1px solid rgba(94, 144, 255, 0.2); border-radius: 8px; }
-  .result-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--blue-0, #5e90ff); }
-  .result-coords { display: flex; gap: 1.2rem; margin-top: 0.4rem; }
-  .result-coord { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
-  .coord-axis { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; color: var(--ink-2, #5a7894); }
-  .coord-val { font-family: 'JetBrains Mono', monospace; font-size: 1.2rem; font-weight: 700; color: var(--ink-0, #0f253a); }
-  .result-note { display: block; font-size: 0.72rem; color: var(--ink-2, #5a7894); margin-top: 0.4rem; }
-
-  /* ── Info grid ── */
-  .info-grid { display: flex; flex-direction: column; gap: 0.4rem; }
-  .info-item { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-  .info-key { font-size: 0.75rem; font-weight: 600; color: var(--ink-1, #2d4a65); }
-  .info-val { font-size: 0.8rem; font-weight: 700; color: var(--ink-0, #0f253a); }
-  .info-val.mono { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
-
-  /* ── Point labels ── */
-  .point-row { margin-bottom: 0.5rem; }
-  .point-label { display: block; font-family: 'Teko', sans-serif; font-size: 1rem; font-weight: 600; color: var(--ink-0, #0f253a); margin-bottom: 0.2rem; }
+  .map-canvas:active {
+    cursor: grabbing;
+  }
 
   @media (max-width: 768px) {
-    .dual-maps { grid-template-columns: 1fr; }
-    .single-layout { grid-template-columns: 1fr; }
-    .map-panel { min-height: 250px; }
-    .dim-row { flex-direction: column; align-items: stretch; }
-    .swap-btn { align-self: center; margin-top: 0; transform: rotate(90deg); }
-    .coord-grid { grid-template-columns: 1fr; }
-    .coord-grid--2col { grid-template-columns: 1fr; }
+    .dual-maps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .map-panel,
+    .map-panel--full {
+      height: 280px;
+    }
+
+    .dim-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .coord-grid,
+    .coord-grid--2col {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

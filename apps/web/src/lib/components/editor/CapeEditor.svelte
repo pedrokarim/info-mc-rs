@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import EditorShell from './EditorShell.svelte';
   import CapeCanvas from './CapeCanvas.svelte';
   import CapeEditorViewer3D from './CapeEditorViewer3D.svelte';
   import CapeToolBar from './CapeToolBar.svelte';
@@ -13,7 +14,6 @@
   import type { Tool } from '$lib/stores/cape-editor.svelte';
 
   let { apiBase = '' }: { apiBase?: string } = $props();
-  let show2D = $state(false);
 
   const toolShortcuts: Record<string, Tool> = {
     p: 'pencil', e: 'eraser', i: 'eyedropper', g: 'fill',
@@ -46,55 +46,30 @@
   });
 </script>
 
-<div class="cape-editor">
-  <aside class="editor-left">
+<EditorShell settingsLabel="Réglages de la cape" textureHeight={300}>
+  {#snippet tools()}
     <CapeToolBar />
     <CapeHistoryControls />
-    <ColorPicker bind:color={capeState.primaryColor} showAlpha={true} />
-    <ColorPalette selected={capeState.primaryColor} recentColors={capeState.recentColors} onselect={handlePaletteSelect} />
-  </aside>
-
-  <main class="editor-center">
-    <div class="viewer-area">
-      <CapeEditorViewer3D />
+    <div>
+      <span class="label">Couleur</span>
+      <div class="stack">
+        <ColorPicker bind:color={capeState.primaryColor} showAlpha={true} />
+        <ColorPalette selected={capeState.primaryColor} recentColors={capeState.recentColors} onselect={handlePaletteSelect} />
+      </div>
     </div>
-    <button class="toggle-2d" onclick={() => show2D = !show2D}>
-      {show2D ? 'Masquer texture 2D' : 'Afficher texture 2D'}
-    </button>
-    {#if show2D}
-      <div class="canvas-area-mini"><CapeCanvas /></div>
-    {/if}
-  </main>
+  {/snippet}
 
-  <aside class="editor-right">
+  {#snippet viewer()}
+    <CapeEditorViewer3D />
+  {/snippet}
+
+  {#snippet texture()}
+    <CapeCanvas />
+  {/snippet}
+
+  {#snippet settings()}
     <CapeViewerControlPanel />
     <CapeImportExportPanel {apiBase} />
     <CapePresetGrid />
-  </aside>
-</div>
-
-<style>
-  .cape-editor { display: grid; grid-template-columns: auto 1fr 300px; gap: 12px; width: 100%; min-height: 600px; }
-
-  .editor-left { display: flex; flex-direction: column; gap: 8px; align-self: start; position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow-y: auto; padding: 8px; }
-
-  .editor-center { display: flex; flex-direction: column; gap: 10px; align-items: center; min-width: 0; }
-  .viewer-area { width: 100%; display: flex; justify-content: center; align-items: center; min-height: 500px; background: linear-gradient(180deg, rgba(94,144,255,0.06) 0%, rgba(94,144,255,0.01) 100%); border-radius: var(--radius-lg, 16px); border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34)); overflow: hidden; }
-
-  .toggle-2d { padding: 6px 16px; border: 1.5px solid var(--line-0, rgba(46, 94, 143, 0.34)); border-radius: var(--radius-sm, 8px); background: var(--surface-1, #edf5fa); color: var(--ink-1, #2d4a65); font-family: 'Chakra Petch', sans-serif; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: border-color var(--ease, 160ms ease), color var(--ease, 160ms ease); }
-  .toggle-2d:hover { border-color: var(--blue-0, #5e90ff); color: var(--blue-0, #5e90ff); }
-  .canvas-area-mini { width: 100%; height: 300px; border-radius: var(--radius-md, 12px); overflow: hidden; border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34)); }
-
-  .editor-right { display: flex; flex-direction: column; gap: 12px; padding: 12px; background: var(--surface-1, #edf5fa); border-radius: var(--radius-md, 12px); border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34)); align-self: start; position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow-y: auto; }
-
-  @media (max-width: 1100px) {
-    .cape-editor { grid-template-columns: auto 1fr; }
-    .editor-right { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; position: static; max-height: none; gap: 16px; }
-  }
-  @media (max-width: 640px) {
-    .cape-editor { grid-template-columns: 1fr; padding: 8px; }
-    .editor-left { flex-direction: row; flex-wrap: wrap; overflow-x: auto; position: static; max-height: none; }
-    .viewer-area { min-height: 350px; }
-    .editor-right { flex-direction: column; }
-  }
-</style>
+  {/snippet}
+</EditorShell>

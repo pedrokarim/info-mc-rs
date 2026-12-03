@@ -1,192 +1,214 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { env } from '$env/dynamic/public';
+  import Icon from '$lib/components/ui/Icon.svelte';
+  import type { IconName } from '$lib/icons';
+  import { lookupTarget } from '$lib/lookup';
+  import { currentTheme, setTheme, type Theme } from '$lib/theme';
 
-  const apiBase = env.PUBLIC_API_BASE || '';
+  type NavLink = { href: string; label: string; icon: IconName; match: (path: string) => boolean };
 
-  const links = [
-    { href: '/', label: 'Accueil' },
-    { href: '/servers', label: 'Serveurs' },
-    { href: '/skins', label: 'Skins' },
-    { href: '/player/Notch', label: 'Joueurs' },
-    { href: '/tools', label: 'Outils' },
-    { href: '/docs', label: 'API' }
+  const links: NavLink[] = [
+    { href: '/servers', label: 'Serveurs', icon: 'server', match: (p) => p === '/servers' || p.startsWith('/server/') },
+    { href: '/skins', label: 'Joueurs', icon: 'user', match: (p) => p === '/skins' || p.startsWith('/player/') },
+    { href: '/capes', label: 'Capes', icon: 'flag', match: (p) => p === '/capes' },
+    { href: '/tools', label: 'Outils', icon: 'sliders', match: (p) => p === '/tools' || p.startsWith('/tools/') },
+    { href: '/docs', label: 'API', icon: 'code', match: (p) => p === '/docs' },
   ];
 
   let menuOpen = $state(false);
-
-  // API health state
-  let apiStatus: 'checking' | 'online' | 'offline' = $state('checking');
-  let apiPing = $state(0);
-  let apiVersion = $state('');
-  let tooltipVisible = $state(false);
-  let detailsOpen = $state(false);
-  let mouseX = $state(0);
-  let mouseY = $state(0);
-  let isMobile = $state(false);
-
-  function onMouseMove(e: MouseEvent) {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-  }
-
-  function checkMobile() {
-    isMobile = window.matchMedia('(max-width: 820px)').matches;
-  }
+  let query = $state('');
+  let theme: Theme = $state('dark');
 
   $effect(() => {
-    checkMobile();
-    const mq = window.matchMedia('(max-width: 820px)');
-    const handler = () => checkMobile();
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
+    theme = currentTheme();
   });
 
-  async function checkHealth() {
-    const t0 = performance.now();
-    try {
-      const res = await fetch(`${apiBase}/health`, { signal: AbortSignal.timeout(5000) });
-      apiPing = Math.round(performance.now() - t0);
-      if (res.ok) {
-        const data = await res.json();
-        apiVersion = data.version || '';
-        apiStatus = 'online';
-      } else {
-        apiStatus = 'offline';
-      }
-    } catch {
-      apiPing = Math.round(performance.now() - t0);
-      apiStatus = 'offline';
-    }
-  }
-
-  $effect(() => {
-    checkHealth();
-    const iv = setInterval(checkHealth, 30_000);
-    return () => clearInterval(iv);
-  });
-
-  function isActive(pathname: string, href: string): boolean {
-    if (href === '/') return pathname === '/';
-    return pathname === href || pathname.startsWith(`${href}/`);
-  }
-
-  function isNavActive(pathname: string, href: string): boolean {
-    if (href === '/servers') return pathname === '/servers' || pathname.startsWith('/server/');
-    return isActive(pathname, href);
-  }
-
-  // Close menu on navigation
+  // Une navigation referme le menu mobile.
   $effect(() => {
     page.url.pathname;
     menuOpen = false;
-    detailsOpen = false;
   });
+
+  function toggleTheme() {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(theme);
+  }
+
+  function search(event: SubmitEvent) {
+    event.preventDefault();
+    const target = lookupTarget(query);
+    if (!target) return;
+    query = '';
+    goto(target.href);
+  }
 </script>
 
-{#if menuOpen}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="menu-backdrop" onclick={() => (menuOpen = false)}></div>
-{/if}
-
-<div class="topbar-wrap">
-  <header class="topbar">
+<header class="site-header">
+  <div class="inner">
     <a class="brand" href="/">
-      <img class="brand-mark" src="/images/logo/logo-mark-v01.png" alt="MCInfo logo" width="36" height="36" />
-      <div>
-        <span class="brand-name">MCInfo</span>
-        <p>Minecraft Intelligence</p>
-      </div>
+      <img src="/images/logo/logo-mark.png" alt="" width="40" height="40" />
+      <span class="wordmark">MCInfo</span>
     </a>
 
-    <button class="burger" aria-label="Menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
-      <span class="burger-line" class:open={menuOpen}></span>
-      <span class="burger-line" class:open={menuOpen}></span>
-      <span class="burger-line" class:open={menuOpen}></span>
-    </button>
-
-    <nav class="topnav" class:topnav--open={menuOpen} aria-label="Site">
+    <nav class="nav" class:open={menuOpen} id="site-nav" aria-label="Rubriques">
       {#each links as link}
-        <a class="nav-link" data-active={isNavActive(page.url.pathname, link.href)} href={link.href}>
-          {link.label}
+        <a href={link.href} aria-current={link.match(page.url.pathname) ? 'page' : undefined}>
+          <Icon name={link.icon} size={18} />
+          <span>{link.label}</span>
         </a>
       {/each}
-      <div class="api-status-wrap">
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <button
-          class="nav-link cta"
-          class:cta-online={apiStatus === 'online'}
-          class:cta-offline={apiStatus === 'offline'}
-          type="button"
-          onclick={() => (detailsOpen = !detailsOpen)}
-          onmouseenter={() => { if (!isMobile) tooltipVisible = true; }}
-          onmouseleave={() => { tooltipVisible = false; }}
-          onmousemove={onMouseMove}
-        >
-          API {apiStatus === 'online' ? 'Live' : apiStatus === 'offline' ? 'Down' : '...'}
-        </button>
-
-        {#if tooltipVisible && !isMobile && !detailsOpen}
-          <div class="api-tooltip" role="tooltip" style="left:{mouseX - 12}px;top:{mouseY + 16}px;transform:translateX(-100%);">
-            <span class="tt-row"><span class="tt-label">status</span><span class="tt-val" class:tt-green={apiStatus === 'online'} class:tt-red={apiStatus === 'offline'}>{apiStatus}</span></span>
-            <span class="tt-row"><span class="tt-label">ping</span><span class="tt-val">{apiPing}ms</span></span>
-            {#if apiVersion}<span class="tt-row"><span class="tt-label">ver</span><span class="tt-val">{apiVersion}</span></span>{/if}
-            <span class="tt-row"><span class="tt-label">host</span><span class="tt-val tt-mono">{apiBase || 'local'}</span></span>
-          </div>
-        {/if}
-
-        {#if detailsOpen}
-          <div class="api-details">
-            <span class="tt-row"><span class="tt-label">Status</span><span class="tt-val" class:tt-green={apiStatus === 'online'} class:tt-red={apiStatus === 'offline'}>{apiStatus}</span></span>
-            <span class="tt-row"><span class="tt-label">Ping</span><span class="tt-val">{apiPing}ms</span></span>
-            {#if apiVersion}<span class="tt-row"><span class="tt-label">Version</span><span class="tt-val">{apiVersion}</span></span>{/if}
-            <span class="tt-row"><span class="tt-label">Host</span><span class="tt-val tt-mono">{apiBase || 'local'}</span></span>
-          </div>
-        {/if}
-      </div>
     </nav>
-  </header>
-</div>
+
+    <form class="search" role="search" onsubmit={search}>
+      <label class="field">
+        <Icon name="search" size={18} />
+        <span class="sr-only">Chercher un serveur ou un joueur</span>
+        <input bind:value={query} placeholder="Adresse ou pseudo" autocomplete="off" spellcheck="false" />
+      </label>
+    </form>
+
+    <button
+      class="btn btn-icon theme"
+      type="button"
+      onclick={toggleTheme}
+      aria-label={theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
+      title={theme === 'dark' ? 'Thème clair' : 'Thème sombre'}
+    >
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+    </button>
+
+    <button
+      class="btn btn-icon burger"
+      type="button"
+      aria-label="Menu"
+      aria-controls="site-nav"
+      aria-expanded={menuOpen}
+      onclick={() => (menuOpen = !menuOpen)}
+    >
+      <Icon name={menuOpen ? 'close' : 'menu'} />
+    </button>
+  </div>
+</header>
 
 <style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--bg);
+    border-bottom: 2px solid var(--edge);
+  }
+
+  .inner {
+    width: var(--page);
+    height: 64px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    text-decoration: none;
+  }
+
+  .brand img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .nav {
+    display: flex;
+    gap: 2px;
+    min-width: 0;
+    margin-left: var(--s2);
+  }
+
+  .nav a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 2px solid transparent;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .nav a:hover {
+    color: var(--ink-strong);
+  }
+
+  .nav a[aria-current='page'] {
+    color: var(--ink-strong);
+    background: var(--panel);
+    border-color: var(--edge);
+    box-shadow: var(--bevel-panel);
+  }
+
+  .search {
+    margin-left: auto;
+    flex: 0 1 280px;
+    min-width: 0;
+  }
+
   .burger {
     display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    width: 36px;
-    height: 36px;
-    flex-shrink: 0;
-    background: none;
-    border: 1px solid rgba(82, 136, 194, 0.3);
-    border-radius: 6px;
-    padding: 0;
-    cursor: pointer;
   }
 
-  .burger-line {
-    display: block;
-    width: 18px;
-    height: 2px;
-    background: var(--ink-1);
-    border-radius: 1px;
-    transition: transform 200ms ease, opacity 200ms ease;
+  /* Les rubriques gardent toujours leur libellé : entre 960 et 1080 px, on serre seulement. */
+  @media (max-width: 1080px) {
+    .nav a {
+      padding: 8px;
+    }
   }
 
-  .burger-line.open:nth-child(1) {
-    transform: translateY(6px) rotate(45deg);
-  }
-  .burger-line.open:nth-child(2) {
-    opacity: 0;
-  }
-  .burger-line.open:nth-child(3) {
-    transform: translateY(-6px) rotate(-45deg);
-  }
+  /* Sous 960 px, cinq libellés et la recherche ne tiennent plus sur une ligne : menu. */
+  @media (max-width: 960px) {
+    .inner {
+      gap: var(--s2);
+    }
 
-  @media (max-width: 820px) {
+    .search {
+      flex: 1 1 auto;
+    }
+
     .burger {
+      display: inline-flex;
+    }
+
+    .nav {
+      display: none;
+      position: absolute;
+      top: 64px;
+      left: 0;
+      right: 0;
+      margin: 0;
+      padding: var(--s2) 1.25rem var(--s3);
+      flex-direction: column;
+      background: var(--bg);
+      border-bottom: 2px solid var(--edge);
+    }
+
+    .nav.open {
       display: flex;
+    }
+
+    .nav a {
+      padding: 12px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .brand span {
+      display: none;
     }
   }
 </style>

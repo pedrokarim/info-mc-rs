@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Portrait carré encadré ; à défaut d'image, les initiales sur un fond creusé. */
   type Size = 'sm' | 'md' | 'lg';
 
   let { src = '', alt = '', size = 'md', fallback = '' }: { src?: string; alt?: string; size?: Size; fallback?: string } = $props();
@@ -6,7 +7,7 @@
   let imgError = $state(false);
 
   const sizes: Record<Size, number> = { sm: 28, md: 40, lg: 56 };
-  const fontSizes: Record<Size, string> = { sm: '0.65rem', md: '0.85rem', lg: '1.15rem' };
+  const fontSizes: Record<Size, string> = { sm: '0.75rem', md: '0.95rem', lg: '1.2rem' };
 
   function initials(text: string): string {
     return text.slice(0, 2).toUpperCase();
@@ -35,10 +36,9 @@
 
 <style>
   .avatar {
-    border-radius: 50%;
-    border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    object-fit: cover;
     flex-shrink: 0;
+    border: 2px solid var(--edge);
+    object-fit: cover;
   }
 
   .avatar--sm { width: 28px; height: 28px; }
@@ -49,11 +49,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--surface-2, #d8ebf6);
-    color: var(--ink-1, #2d4a65);
-    font-family: 'Teko', sans-serif;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    background: var(--sunken);
+    box-shadow: var(--bevel-sunken);
+    color: var(--ink-strong);
+    font-family: var(--font-ui);
+    font-weight: 700;
     line-height: 1;
   }
 </style>

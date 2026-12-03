@@ -3,8 +3,8 @@
   import NbtTreeView from '$lib/components/ui/NbtTreeView.svelte';
   import StructurePresetTree from '$lib/components/ui/StructurePresetTree.svelte';
   import Slider from '$lib/components/ui/Slider.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
   import StructureViewer3D from './StructureViewer3D.svelte';
+  import Icon from '$lib/components/ui/Icon.svelte';
   import { parseNbt, nbtToTree, extractStructure } from '$lib/utils/nbt-parser';
   import type { NbtTag, StructureData } from '$lib/utils/nbt-parser';
   import { captureToolUsed } from '$lib/analytics';
@@ -26,7 +26,7 @@
 
     try {
       const res = await fetch(path);
-      if (!res.ok) throw new Error(`Fichier introuvable : ${path}`);
+      if (!res.ok) throw new Error(`Fichier introuvable : ${path}`);
       const buffer = new Uint8Array(await res.arrayBuffer());
       const parsed = parseNbt(buffer);
       tree = nbtToTree(parsed);
@@ -34,10 +34,10 @@
       if (structure) layerY = -1;
       // L'ouverture réussie *est* l'usage : ce visualiseur n'a pas d'autre
       // sortie que ce qu'il affiche. En cas d'échec de parsing, rien n'est
-      // émis — un fichier illisible n'est pas une utilisation.
+      // émis : un fichier illisible n'est pas une utilisation.
       captureToolUsed('nbt-viewer', { source: 'preset', structure: structure !== null });
     } catch (e: any) {
-      error = `Erreur : ${e.message || 'format invalide'}`;
+      error = `Erreur : ${e.message || 'format invalide'}`;
     } finally {
       loading = false;
     }
@@ -45,7 +45,7 @@
 
   async function handleFile(file: File) {
     if (!file.name.endsWith('.nbt') && !file.name.endsWith('.schematic') && !file.name.endsWith('.dat')) {
-      error = 'Format non supporté. Utilisez un fichier .nbt';
+      error = 'Format non pris en charge. Choisis un fichier .nbt, .schematic ou .dat.';
       return;
     }
 
@@ -74,8 +74,10 @@
         extension: file.name.slice(file.name.lastIndexOf('.')),
         structure: structure !== null,
       });
-    } catch (e: any) {
-      error = `Erreur de parsing : ${e.message || 'format invalide'}`;
+    } catch (e: unknown) {
+      // Les messages du lecteur sont techniques et en anglais : ils restent dans la console.
+      console.warn('NBT illisible', e);
+      error = 'Ce fichier ne se lit pas comme du NBT. Il faut un fichier .nbt, .schematic ou .dat du jeu.';
     } finally {
       loading = false;
     }
@@ -84,61 +86,59 @@
 
 <div class="nbt-viewer">
   {#if !tree}
-    <!-- Drop zone + presets -->
+    <!-- Dépôt d'un fichier, ou une structure du jeu -->
     <div class="intro-layout">
       <div class="drop-section">
         <FileDropZone
           accept=".nbt,.schematic,.dat"
-          label="Glisser un fichier .nbt ici"
+          label="Dépose un fichier .nbt ici ou clique pour parcourir"
           onfile={handleFile}
         />
         {#if loading}
-          <p class="loading-msg">Parsing en cours...</p>
+          <span class="status loading">Lecture du fichier…</span>
         {/if}
         {#if error}
-          <p class="error-msg">{error}</p>
+          <p class="error" role="alert">{error}</p>
         {/if}
       </div>
-      <div class="presets-panel">
+      <section class="tool-panel">
         <StructurePresetTree onselect={loadPreset} />
-      </div>
+      </section>
     </div>
   {:else}
-    <!-- Header -->
-    <div class="viewer-header">
+    <!-- En-tête : le fichier ouvert -->
+    <div class="viewer-header panel">
       <div class="header-info">
         <h2 class="file-name">{fileName}</h2>
-        <div class="badges">
-          {#if structure}
-            <Badge label="{structure.size[0]}×{structure.size[1]}×{structure.size[2]}" variant="info" size="sm" />
-            <Badge label="{structure.blocks.length} blocs" variant="default" size="sm" />
-            <Badge label="{structure.palette.length} palette" variant="default" size="sm" />
-            <Badge label="v{structure.dataVersion}" variant="default" size="sm" />
-          {/if}
-        </div>
+        {#if structure}
+          <ul class="meta">
+            <li>{structure.size[0]}×{structure.size[1]}×{structure.size[2]}</li>
+            <li>{structure.blocks.length} blocs</li>
+            <li>{structure.palette.length} dans la palette</li>
+            <li>DataVersion {structure.dataVersion}</li>
+          </ul>
+        {/if}
       </div>
-      <button class="reset-btn" onclick={() => { tree = null; structure = null; fileName = ''; }}>
-        Nouveau fichier
+      <button type="button" class="btn" onclick={() => { tree = null; structure = null; fileName = ''; }}>
+        <Icon name="file" size={16} />
+        Ouvrir un autre fichier
       </button>
     </div>
 
-    <!-- Main content -->
     <div class="viewer-content">
-      <!-- Tree panel -->
-      <div class="tree-panel">
-        <span class="panel-title">Arbre NBT</span>
-        <div class="tree-scroll">
+      <section class="tool-panel tree-panel">
+        <h3>Arbre NBT</h3>
+        <div class="tree-scroll sunken">
           <NbtTreeView tag={tree} />
         </div>
-      </div>
+      </section>
 
-      <!-- 3D panel -->
       <div class="viewer-panel">
         {#if structure}
-          <div class="viewer-3d-area">
+          <div class="viewer-3d-area sunken">
             <StructureViewer3D {structure} {layerY} {brightness} />
           </div>
-          <div class="layer-control">
+          <section class="tool-panel">
             <Slider
               bind:value={layerY}
               min={-1}
@@ -156,12 +156,12 @@
               label="Luminosité"
               showValue={true}
             />
-          </div>
+          </section>
         {:else}
-          <div class="no-structure">
-            <p>Ce fichier NBT ne contient pas de données de structure.</p>
-            <p class="hint">L'arbre NBT est visible sur la gauche.</p>
-          </div>
+          <section class="tool-panel no-structure">
+            <p>Ce fichier NBT ne contient pas de structure à afficher en 3D.</p>
+            <p class="muted">Son arbre NBT est à gauche.</p>
+          </section>
         {/if}
       </div>
     </div>
@@ -169,65 +169,116 @@
 </div>
 
 <style>
-  .nbt-viewer { display: flex; flex-direction: column; gap: 12px; width: 100%; }
-
-  .intro-layout { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: start; }
-  .drop-section { display: flex; flex-direction: column; gap: 8px; justify-content: center; min-height: 200px; }
-  .presets-panel {
-    padding: 12px; background: var(--surface-1, #edf5fa); border-radius: var(--radius-md, 12px);
-    border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34));
+  .nbt-viewer {
+    display: grid;
+    gap: var(--s4);
+    width: 100%;
+    min-width: 0;
   }
-  @media (max-width: 700px) { .intro-layout { grid-template-columns: 1fr; } }
-  .loading-msg { font-size: 0.82rem; color: var(--blue-0, #5e90ff); font-weight: 500; text-align: center; }
-  .error-msg { font-size: 0.82rem; color: var(--danger, #b83b3b); font-weight: 500; text-align: center; }
+
+  .intro-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    gap: var(--s4);
+    align-items: start;
+  }
+
+  .drop-section {
+    display: grid;
+    gap: var(--s2);
+    align-content: center;
+    min-width: 0;
+    min-height: 200px;
+  }
+
+  .error {
+    color: var(--bad);
+    font-weight: 700;
+  }
 
   .viewer-header {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding: 12px 16px; background: var(--surface-1, #edf5fa);
-    border-radius: var(--radius-md, 12px); border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s3) var(--s4);
   }
-  .header-info { display: flex; flex-direction: column; gap: 4px; }
-  .file-name { font-family: 'Teko', sans-serif; font-size: 1.4rem; font-weight: 600; color: var(--ink-0, #0f253a); margin: 0; line-height: 1; }
-  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
 
-  .reset-btn {
-    padding: 6px 14px; border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34)); border-radius: var(--radius-sm, 8px);
-    background: transparent; color: var(--ink-1, #2d4a65); font-family: 'Chakra Petch', sans-serif;
-    font-size: 0.75rem; font-weight: 600; cursor: pointer;
-    transition: border-color var(--ease, 160ms ease), color var(--ease, 160ms ease);
+  .header-info {
+    display: grid;
+    gap: var(--s1);
+    min-width: 0;
   }
-  .reset-btn:hover { border-color: var(--blue-0, #5e90ff); color: var(--blue-0, #5e90ff); }
 
-  .viewer-content { display: grid; grid-template-columns: 340px 1fr; gap: 12px; min-height: 500px; }
+  .file-name {
+    overflow-wrap: anywhere;
+    font-family: var(--font-ui);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .viewer-content {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    gap: var(--s4);
+    min-height: 500px;
+  }
 
   .tree-panel {
-    display: flex; flex-direction: column; gap: 6px; padding: 12px;
-    background: var(--surface-1, #edf5fa); border-radius: var(--radius-md, 12px);
-    border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34)); overflow: hidden;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: start;
   }
-  .panel-title { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2, #5a7894); }
-  .tree-scroll { flex: 1; overflow: auto; max-height: calc(100vh - 260px); }
 
-  .viewer-panel { display: flex; flex-direction: column; gap: 10px; }
-  .viewer-3d-area { flex: 1; border-radius: var(--radius-md, 12px); overflow: hidden; border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34)); min-height: 400px; }
-
-  .layer-control {
-    padding: 10px 14px; background: var(--surface-1, #edf5fa);
-    border-radius: var(--radius-md, 12px); border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34));
+  .tree-scroll {
+    max-height: calc(100vh - 260px);
+    padding: var(--s2);
+    overflow: auto;
   }
-  .layer-hint { font-size: 0.7rem; color: var(--ink-2, #5a7894); font-weight: 500; }
+
+  .viewer-panel {
+    display: grid;
+    grid-template-rows: minmax(400px, 1fr) auto;
+    gap: var(--s4);
+    min-width: 0;
+  }
+
+  .viewer-3d-area {
+    min-height: 400px;
+    overflow: hidden;
+  }
+
+  .layer-hint {
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
 
   .no-structure {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    flex: 1; text-align: center; color: var(--ink-2, #5a7894);
-    background: var(--surface-1, #edf5fa); border-radius: var(--radius-md, 12px);
-    border: 1px solid var(--line-0, rgba(46, 94, 143, 0.34)); padding: 2rem;
+    align-content: center;
+    justify-items: center;
+    text-align: center;
   }
-  .no-structure p { margin: 0.3rem 0; }
-  .hint { font-size: 0.78rem; opacity: 0.7; }
 
   @media (max-width: 800px) {
-    .viewer-content { grid-template-columns: 1fr; }
-    .tree-scroll { max-height: 300px; }
+    .intro-layout,
+    .viewer-content {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tree-scroll {
+      max-height: 300px;
+    }
   }
 </style>

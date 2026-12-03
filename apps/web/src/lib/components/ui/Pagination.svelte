@@ -1,4 +1,7 @@
 <script lang="ts">
+  /** Pagination : des `.btn-sm`, la page courante enfoncée, flèches pixel aux extrémités. */
+  import Icon from './Icon.svelte';
+
   let {
     current = $bindable(1),
     total,
@@ -39,67 +42,44 @@
 </script>
 
 <nav class="pagination" aria-label="Pagination">
-  <button class="pg-btn" disabled={current <= 1} onclick={() => go(current - 1)} aria-label="Page précédente">←</button>
+  <button class="btn btn-sm btn-icon" type="button" disabled={current <= 1} onclick={() => go(current - 1)} aria-label="Page précédente">
+    <Icon name="chevron-left" size={16} />
+  </button>
 
   {#each pages as p}
     {#if p === '...'}
-      <span class="pg-dots">…</span>
+      <span class="pg-dots" aria-hidden="true">…</span>
     {:else}
       <button
-        class="pg-btn"
+        class="btn btn-sm pg-num"
         class:active={p === current}
+        type="button"
         onclick={() => go(p)}
         aria-current={p === current ? 'page' : undefined}
       >{p}</button>
     {/if}
   {/each}
 
-  <button class="pg-btn" disabled={current >= totalPages} onclick={() => go(current + 1)} aria-label="Page suivante">→</button>
+  <button class="btn btn-sm btn-icon" type="button" disabled={current >= totalPages} onclick={() => go(current + 1)} aria-label="Page suivante">
+    <Icon name="chevron-right" size={16} />
+  </button>
 </nav>
 
 <style>
   .pagination {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--s1);
+    min-width: 0;
   }
 
-  .pg-btn {
+  .pg-num {
     min-width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(84, 126, 181, 0.25);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.5);
-    color: var(--ink-1, #2d4a65);
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 100ms, color 100ms, border-color 100ms;
-    padding: 0 0.4rem;
-  }
-
-  .pg-btn:hover:not(:disabled):not(.active) {
-    background: rgba(94, 144, 255, 0.1);
-    border-color: rgba(94, 144, 255, 0.35);
-  }
-
-  .pg-btn.active {
-    background: var(--blue-0, #5e90ff);
-    color: #fff;
-    border-color: var(--blue-1, #345fcd);
-  }
-
-  .pg-btn:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
   }
 
   .pg-dots {
-    font-size: 0.8rem;
-    color: var(--ink-2, #5a7894);
-    padding: 0 0.2rem;
+    padding: 0 var(--s1);
+    color: var(--muted);
   }
 </style>

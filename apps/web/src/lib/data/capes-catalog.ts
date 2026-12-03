@@ -37,11 +37,12 @@ export const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c
   string
 >;
 
+/** `color` : le jeton de rareté du jeu (épique, rare, peu commun, commun), défini pour les deux thèmes. */
 export const RARITY_CONFIG = {
-  legendary: { label: 'Légendaire', variant: 'danger' as const },
-  rare: { label: 'Rare', variant: 'warning' as const },
-  uncommon: { label: 'Peu courante', variant: 'info' as const },
-  common: { label: 'Courante', variant: 'default' as const },
+  legendary: { label: 'Légendaire', variant: 'danger' as const, color: 'var(--rarity-epic)' },
+  rare: { label: 'Rare', variant: 'warning' as const, color: 'var(--rarity-rare)' },
+  uncommon: { label: 'Peu courante', variant: 'info' as const, color: 'var(--rarity-uncommon)' },
+  common: { label: 'Courante', variant: 'default' as const, color: 'var(--rarity-common)' },
 };
 
 /** Rareté tirée du nombre de porteurs sur NameMC, pour qu'elle suive les synchronisations. */

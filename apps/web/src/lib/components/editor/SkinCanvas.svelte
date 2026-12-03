@@ -8,6 +8,19 @@
   import { BODY_PARTS } from '$lib/utils/skin-uv-regions';
   import type { Color } from '$lib/utils/skin-canvas-tools';
 
+  /*
+   * Couleurs de dessin du canevas, en dur : ce sont des pixels peints sur le canevas, pas
+   * l'interface. Le damier clair montre la transparence de la texture comme dans un éditeur
+   * d'images, dans les deux thèmes, pour que les pixels gardent leur vraie couleur.
+   */
+  const CANVAS_COLORS = {
+    checkerA: '#e8e8e8',
+    checkerB: '#ffffff',
+    grid: 'rgba(0,0,0,0.12)',
+  } as const;
+  /** Police des noms de zones dessinés sur le canevas : celle du texte du site. */
+  const CANVAS_LABEL_FONT = "'Atkinson Hyperlegible', sans-serif";
+
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
   let animId: number;
@@ -180,7 +193,7 @@
         const sx = ox + x * z;
         const sy = oy + y * z;
         if (sx + z < 0 || sy + z < 0 || sx > cw || sy > ch) continue;
-        ctx.fillStyle = ((x + y) % 2 === 0) ? '#e8e8e8' : '#ffffff';
+        ctx.fillStyle = ((x + y) % 2 === 0) ? CANVAS_COLORS.checkerA : CANVAS_COLORS.checkerB;
         ctx.fillRect(sx, sy, z, z);
       }
     }
@@ -199,7 +212,7 @@
       }
     }
 
-    // Body part overlay — show BOTH layers, active = vivid, inactive = dimmed
+    // Body part overlay: show BOTH layers, active = vivid, inactive = dimmed
     if (editorState.showBodyPartOverlay) {
       for (const part of BODY_PARTS) {
         // Active layer: solid border + vivid fill
@@ -212,7 +225,7 @@
 
         if (z >= 4) {
           ctx.fillStyle = part.color;
-          ctx.font = `bold ${Math.min(z * 1.5, 11)}px 'Chakra Petch', sans-serif`;
+          ctx.font = `bold ${Math.min(z * 1.5, 11)}px ${CANVAS_LABEL_FONT}`;
           ctx.fillText(part.label, ox + active.x * z + 2, oy + active.y * z + Math.min(z * 1.8, 12));
         }
 
@@ -243,7 +256,7 @@
 
     // Grid
     if (editorState.showGrid && z >= 4) {
-      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+      ctx.strokeStyle = CANVAS_COLORS.grid;
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       for (let x = 0; x <= 64; x++) {
@@ -313,16 +326,10 @@
 
 </script>
 
-<div class="skin-canvas-container">
+<div class="skin-canvas-container sunken">
   <canvas
     bind:this={canvas}
     class="skin-canvas"
-    class:tool-pencil={editorState.activeTool === 'pencil'}
-    class:tool-eraser={editorState.activeTool === 'eraser'}
-    class:tool-eyedropper={editorState.activeTool === 'eyedropper'}
-    class:tool-fill={editorState.activeTool === 'fill'}
-    class:tool-line={editorState.activeTool === 'line'}
-    class:tool-rect={editorState.activeTool === 'rect'}
     class:tool-pan={editorState.activeTool === 'pan' || isPanning}
     onpointerdown={onPointerDown}
     onpointermove={onPointerMove}
@@ -330,9 +337,7 @@
     onwheel={onWheel}
   ></canvas>
 
-  <div class="canvas-info">
-    <span class="zoom-badge">{editorState.zoom}x</span>
-  </div>
+  <span class="zoom-badge">×{editorState.zoom}</span>
 </div>
 
 <style>
@@ -341,8 +346,6 @@
     width: 100%;
     height: 100%;
     min-height: 300px;
-    background: var(--surface-0, #dbe8f1);
-    border-radius: var(--radius-md, 12px);
     overflow: hidden;
   }
 
@@ -351,33 +354,24 @@
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
+    cursor: crosshair;
   }
 
-  .skin-canvas.tool-pencil { cursor: crosshair; }
-  .skin-canvas.tool-eraser { cursor: crosshair; }
-  .skin-canvas.tool-eyedropper { cursor: crosshair; }
-  .skin-canvas.tool-fill { cursor: crosshair; }
-  .skin-canvas.tool-line { cursor: crosshair; }
-  .skin-canvas.tool-rect { cursor: crosshair; }
   .skin-canvas.tool-pan { cursor: grab; }
   .skin-canvas.tool-pan:active { cursor: grabbing; }
 
-  .canvas-info {
-    position: absolute;
-    bottom: 8px;
-    right: 8px;
-    display: flex;
-    gap: 6px;
-    pointer-events: none;
-  }
-
   .zoom-badge {
-    background: rgba(0, 0, 0, 0.5);
-    color: #fff;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.7rem;
-    font-weight: 600;
-    padding: 2px 8px;
-    border-radius: 4px;
+    position: absolute;
+    right: var(--s2);
+    bottom: var(--s2);
+    padding: var(--s1) var(--s2);
+    background: var(--panel);
+    border: 2px solid var(--edge);
+    color: var(--ink);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
   }
 </style>

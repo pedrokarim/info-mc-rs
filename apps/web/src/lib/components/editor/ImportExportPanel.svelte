@@ -1,5 +1,7 @@
 <script lang="ts">
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import FileDropZone from '$lib/components/ui/FileDropZone.svelte';
+  import Icon from '$lib/components/ui/Icon.svelte';
   import {
     editorState, loadFromImage, loadFromUrl, exportAsPng, loadTemplate,
   } from '$lib/stores/skin-editor.svelte';
@@ -53,96 +55,89 @@
     }
   }
 
-  function choisirModele(nom: 'steve' | 'alex' | 'pedrokarim' | 'blank') {
-    loadTemplate(nom);
-    source = nom === 'blank' ? 'blank' : 'template';
+  function chooseTemplate(name: 'steve' | 'alex' | 'pedrokarim' | 'blank') {
+    loadTemplate(name);
+    source = name === 'blank' ? 'blank' : 'template';
   }
 
   /**
    * Le téléchargement est le moment où l'outil a servi : charger un skin pour
    * le regarder tourner est fréquent et ne prouve rien.
    */
-  function exporter() {
+  function exportSkin() {
     exportAsPng();
     captureToolUsed('skin-editor', { source, slim: editorState.slim });
   }
 </script>
 
-<div class="import-export">
-  <span class="panel-title">Import / Export</span>
+<section class="tool-panel">
+  <h3>Importer et exporter</h3>
 
   <FileDropZone
     accept="image/png"
-    label="Glisser un skin PNG ici"
+    label="Glisse un skin PNG ici ou clique pour le choisir"
     onfile={handleFile}
   />
 
-  <div class="username-row">
-    <input
-      class="username-input"
-      type="text"
-      bind:value={username}
-      placeholder="Pseudo Minecraft..."
-      onkeydown={(e) => e.key === 'Enter' && loadFromUsername()}
-    />
-    <button class="action-btn" disabled={loading || !username.trim()} onclick={loadFromUsername}>
-      {loading ? '...' : 'Charger'}
-    </button>
-  </div>
-
-  {#if error}
-    <span class="error-msg">{error}</span>
-  {/if}
-
-  <button class="action-btn action-btn--primary" onclick={exporter}>
-    Télécharger PNG
-  </button>
-
-  <div class="template-section">
-    <span class="sub-title">Templates</span>
-    <div class="template-row">
-      <button class="action-btn" onclick={() => choisirModele('steve')}>Steve</button>
-      <button class="action-btn" onclick={() => choisirModele('alex')}>Alex</button>
-      <button class="action-btn" onclick={() => choisirModele('pedrokarim')}>PedroKarim</button>
-      <button class="action-btn" onclick={() => choisirModele('blank')}>Vierge</button>
+  <div>
+    <label class="label" for="skin-editor-username">Skin d’un joueur</label>
+    <div class="input-row">
+      <input
+        id="skin-editor-username"
+        class="input"
+        type="text"
+        bind:value={username}
+        placeholder="Pseudo Minecraft"
+        autocomplete="off"
+        spellcheck="false"
+        onkeydown={(e) => e.key === 'Enter' && loadFromUsername()}
+      />
+      <button type="button" class="btn" disabled={loading || !username.trim()} onclick={loadFromUsername}>
+        {loading ? 'Chargement…' : 'Charger'}
+      </button>
     </div>
   </div>
 
-  <label class="option-row">
-    <input type="checkbox" bind:checked={editorState.slim} />
-    <span>Modèle slim (Alex)</span>
-  </label>
-</div>
+  {#if error}
+    <p class="error" role="alert">{error}</p>
+  {/if}
+
+  <div>
+    <span class="label">Partir d’un modèle</span>
+    <div class="templates">
+      <button type="button" class="btn btn-sm" onclick={() => chooseTemplate('steve')}>Steve</button>
+      <button type="button" class="btn btn-sm" onclick={() => chooseTemplate('alex')}>Alex</button>
+      <button type="button" class="btn btn-sm" onclick={() => chooseTemplate('pedrokarim')}>PedroKarim</button>
+      <button type="button" class="btn btn-sm" onclick={() => chooseTemplate('blank')}>Vierge</button>
+    </div>
+  </div>
+
+  <Checkbox bind:checked={editorState.slim} label="Bras fins (modèle Alex)" />
+
+  <button type="button" class="btn btn-primary" onclick={exportSkin}>
+    <Icon name="download" size={16} />
+    Télécharger le skin en PNG
+  </button>
+</section>
 
 <style>
-  .import-export { display: flex; flex-direction: column; gap: 10px; }
-  .panel-title { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2, #5a7894); }
-  .sub-title { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2, #5a7894); }
-
-  .username-row { display: flex; gap: 6px; }
-  .username-input {
-    flex: 1; min-width: 0; padding: 6px 10px; border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34));
-    border-radius: var(--radius-sm, 8px); background: var(--surface-1, #edf5fa); color: var(--ink-0, #0f253a);
-    font-family: 'Chakra Petch', sans-serif; font-size: 0.8rem; outline: none;
+  .input-row .input {
+    min-width: 0;
   }
-  .username-input:focus { border-color: var(--blue-0, #5e90ff); }
 
-  .action-btn {
-    padding: 6px 12px; border: 2px solid var(--line-0, rgba(46, 94, 143, 0.34)); border-radius: var(--radius-sm, 8px);
-    background: var(--surface-1, #edf5fa); color: var(--ink-1, #2d4a65); font-family: 'Chakra Petch', sans-serif;
-    font-size: 0.75rem; font-weight: 600; cursor: pointer;
-    transition: background var(--ease, 160ms ease), border-color var(--ease, 160ms ease), color var(--ease, 160ms ease);
+  .input-row .btn {
+    flex: none;
   }
-  .action-btn:hover { border-color: var(--blue-0, #5e90ff); color: var(--blue-0, #5e90ff); }
-  .action-btn:disabled { opacity: 0.4; cursor: default; }
-  .action-btn--primary { background: var(--blue-0, #5e90ff); color: #fff; border-color: var(--blue-1, #345fcd); }
-  .action-btn--primary:hover { background: #6e9dff; }
 
-  .error-msg { font-size: 0.72rem; color: var(--danger, #b83b3b); font-weight: 500; }
+  .error {
+    color: var(--bad);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
 
-  .template-section { display: flex; flex-direction: column; gap: 6px; }
-  .template-row { display: flex; gap: 4px; flex-wrap: wrap; }
-
-  .option-row { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 500; color: var(--ink-1, #2d4a65); cursor: pointer; }
-  .option-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--blue-0, #5e90ff); cursor: pointer; }
+  .templates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
 </style>

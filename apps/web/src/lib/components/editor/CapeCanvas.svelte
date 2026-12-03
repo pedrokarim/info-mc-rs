@@ -8,6 +8,19 @@
   import { CAPE_FACES } from '$lib/utils/cape-uv-regions';
   import type { Color } from '$lib/utils/skin-canvas-tools';
 
+  /*
+   * Couleurs de dessin du canevas, en dur : ce sont des pixels peints sur le canevas, pas
+   * l'interface. Le damier clair montre la transparence de la texture comme dans un éditeur
+   * d'images, dans les deux thèmes, pour que les pixels gardent leur vraie couleur.
+   */
+  const CANVAS_COLORS = {
+    checkerA: '#e8e8e8',
+    checkerB: '#ffffff',
+    grid: 'rgba(0,0,0,0.12)',
+  } as const;
+  /** Police des noms de faces dessinés sur le canevas : celle du texte du site. */
+  const CANVAS_LABEL_FONT = "'Atkinson Hyperlegible', sans-serif";
+
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
   let animId: number;
@@ -161,7 +174,7 @@
         const sx = ox + x * z;
         const sy = oy + y * z;
         if (sx + z < 0 || sy + z < 0 || sx > cw || sy > ch) continue;
-        ctx.fillStyle = ((x + y) % 2 === 0) ? '#e8e8e8' : '#ffffff';
+        ctx.fillStyle = ((x + y) % 2 === 0) ? CANVAS_COLORS.checkerA : CANVAS_COLORS.checkerB;
         ctx.fillRect(sx, sy, z, z);
       }
     }
@@ -191,7 +204,7 @@
         ctx.strokeRect(ox + r.x * z, oy + r.y * z, r.w * z, r.h * z);
         if (z >= 8) {
           ctx.fillStyle = face.color;
-          ctx.font = `bold ${Math.min(z * 1.2, 11)}px 'Chakra Petch', sans-serif`;
+          ctx.font = `bold ${Math.min(z * 1.2, 11)}px ${CANVAS_LABEL_FONT}`;
           ctx.fillText(face.label, ox + r.x * z + 2, oy + r.y * z + Math.min(z * 1.5, 12));
         }
       }
@@ -199,7 +212,7 @@
 
     // Grid
     if (capeState.showGrid && z >= 4) {
-      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+      ctx.strokeStyle = CANVAS_COLORS.grid;
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       for (let x = 0; x <= tw; x++) { const sx = ox + x * z; ctx.moveTo(sx, oy); ctx.lineTo(sx, oy + th * z); }
@@ -250,26 +263,51 @@
   });
 </script>
 
-<div class="cape-canvas-container">
+<div class="cape-canvas-container sunken">
   <canvas
     bind:this={canvas}
     class="cape-canvas"
-    class:tool-paint={capeState.activeTool !== 'pan'}
     class:tool-pan={capeState.activeTool === 'pan' || isPanning}
     onpointerdown={onPointerDown}
     onpointermove={onPointerMove}
     onpointerup={onPointerUp}
     onwheel={onWheel}
   ></canvas>
-  <div class="canvas-info"><span class="zoom-badge">{capeState.zoom}x</span></div>
+  <span class="zoom-badge">×{capeState.zoom}</span>
 </div>
 
 <style>
-  .cape-canvas-container { position: relative; width: 100%; height: 100%; min-height: 200px; background: var(--surface-0, #dbe8f1); border-radius: var(--radius-md, 12px); overflow: hidden; }
-  .cape-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-  .cape-canvas.tool-paint { cursor: crosshair; }
+  .cape-canvas-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 200px;
+    overflow: hidden;
+  }
+
+  .cape-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    cursor: crosshair;
+  }
+
   .cape-canvas.tool-pan { cursor: grab; }
   .cape-canvas.tool-pan:active { cursor: grabbing; }
-  .canvas-info { position: absolute; bottom: 8px; right: 8px; pointer-events: none; }
-  .zoom-badge { background: rgba(0,0,0,0.5); color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; }
+
+  .zoom-badge {
+    position: absolute;
+    right: var(--s2);
+    bottom: var(--s2);
+    padding: var(--s1) var(--s2);
+    background: var(--panel);
+    border: 2px solid var(--edge);
+    color: var(--ink);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
 </style>

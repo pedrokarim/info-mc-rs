@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { NbtTag } from '$lib/utils/nbt-parser';
   import NbtTreeView from './NbtTreeView.svelte';
+  import Icon from './Icon.svelte';
 
   let {
     tag,
@@ -29,48 +30,47 @@
     longArray: '[L]',
   };
 
+  /* Une couleur par famille de type, prise dans les jetons pour rester lisible dans les deux
+     thèmes : petits entiers, grands entiers, décimaux, textes, conteneurs. */
   const typeColor: Record<string, string> = {
-    compound: 'var(--ink-2, #5a7894)',
-    list: 'var(--ink-2, #5a7894)',
-    byte: '#d4880a',
-    short: '#d4880a',
-    int: '#3080d0',
-    long: '#3080d0',
-    float: '#b040a0',
-    double: '#b040a0',
-    string: '#1a8a4a',
-    byteArray: '#d4880a',
-    intArray: '#3080d0',
-    longArray: '#3080d0',
+    compound: 'var(--muted)',
+    list: 'var(--muted)',
+    byte: 'var(--warn)',
+    short: 'var(--warn)',
+    int: 'var(--info)',
+    long: 'var(--info)',
+    float: 'var(--accent)',
+    double: 'var(--accent)',
+    string: 'var(--ok)',
+    byteArray: 'var(--warn)',
+    intArray: 'var(--info)',
+    longArray: 'var(--info)',
   };
 </script>
 
-<div class="nbt-node" style="padding-left: {depth * 14}px">
+<div class="nbt-node" style="padding-left: calc({depth} * var(--s3))">
   <button
+    type="button"
     class="node-header"
     class:expandable={hasChildren}
+    aria-expanded={hasChildren ? expanded : undefined}
     onclick={() => { if (hasChildren) expanded = !expanded; }}
   >
     {#if hasChildren}
-      <span class="arrow" class:open={expanded}>&#9654;</span>
+      <span class="arrow" class:open={expanded}><Icon name="chevron-right" size={16} /></span>
     {:else}
-      <span class="arrow-spacer"></span>
+      <span class="arrow"></span>
     {/if}
 
-    <span class="type-badge" style="color: {typeColor[tag.type] ?? 'var(--ink-2)'}">
+    <span class="type-badge" style="color: {typeColor[tag.type] ?? 'var(--muted)'}">
       {typeIcon[tag.type] ?? '?'}
     </span>
 
     <span class="node-name">{tag.name}</span>
 
     {#if !hasChildren}
-      <span class="node-value" style="color: {typeColor[tag.type] ?? 'var(--ink-1)'}">
-        {#if tag.type === 'string'}
-          "{tag.value}"
-        {:else}
-          {tag.value}
-        {/if}
-      </span>
+      {@const shown = tag.type === 'string' ? `"${tag.value}"` : String(tag.value)}
+      <span class="node-value" style="color: {typeColor[tag.type] ?? 'var(--ink)'}" title={shown}>{shown}</span>
     {:else}
       <span class="node-count">{tag.value}</span>
     {/if}
@@ -86,72 +86,79 @@
 </div>
 
 <style>
-  .nbt-node { font-size: 0.78rem; }
+  /* L'arbre montre le contenu brut du fichier : il garde la police du code. */
+  .nbt-node {
+    min-width: 0;
+    font-size: 0.85rem;
+  }
 
   .node-header {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--s1);
     width: 100%;
-    padding: 2px 4px;
-    border: none;
-    border-radius: 3px;
+    min-width: 0;
+    min-height: 24px;
+    padding: 0 var(--s1);
+    border: 0;
     background: transparent;
-    color: var(--ink-0, #0f253a);
-    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink);
+    font-family: var(--font-code);
     font-size: inherit;
     text-align: left;
     cursor: default;
-    transition: background 100ms ease;
+    transition: background-color var(--ease);
   }
 
-  .node-header.expandable { cursor: pointer; }
-  .node-header.expandable:hover { background: rgba(94, 144, 255, 0.06); }
+  .node-header.expandable {
+    cursor: pointer;
+  }
+
+  .node-header.expandable:hover {
+    background: var(--hover);
+  }
 
   .arrow {
-    display: inline-block;
-    width: 12px;
-    font-size: 0.55rem;
-    color: var(--ink-2, #5a7894);
-    transition: transform 120ms ease;
-    flex-shrink: 0;
-    text-align: center;
+    display: inline-flex;
+    flex: none;
+    width: 16px;
+    color: var(--muted);
   }
-  .arrow.open { transform: rotate(90deg); }
-  .arrow-spacer { width: 12px; flex-shrink: 0; }
+
+  .arrow.open {
+    transform: rotate(90deg);
+  }
 
   .type-badge {
-    font-size: 0.65rem;
+    flex: none;
+    min-width: var(--s4);
     font-weight: 700;
-    min-width: 18px;
     text-align: center;
-    flex-shrink: 0;
   }
 
   .node-name {
-    font-weight: 600;
-    color: var(--ink-0, #0f253a);
+    flex: none;
+    color: var(--ink-strong);
+    font-weight: 700;
     white-space: nowrap;
   }
 
   .node-value {
-    font-weight: 400;
-    margin-left: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: var(--s1);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 300px;
   }
 
   .node-count {
-    font-weight: 400;
-    color: var(--ink-2, #5a7894);
-    font-size: 0.7rem;
-    margin-left: 2px;
+    margin-left: var(--s1);
+    color: var(--muted);
   }
 
   .node-children {
-    border-left: 1px solid var(--line-0, rgba(46, 94, 143, 0.2));
-    margin-left: 6px;
+    margin-left: var(--s2);
+    border-left: 2px solid var(--divider);
   }
 </style>

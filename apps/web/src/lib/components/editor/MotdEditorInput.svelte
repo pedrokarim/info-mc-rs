@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { StyledChar, McStyle, EditorLine } from '$lib/utils/motd';
   import { cloneStyle, toPreviewHtml } from '$lib/utils/motd';
+  import './mc-text.css';
 
   let {
     line = $bindable({ chars: [] }),
@@ -19,16 +20,16 @@
   let selEnd = $state(0);
   let focused = $state(false);
 
-  // Derived: plain text from chars
+  // Le texte brut, tiré des caractères stylés
   const plainText = $derived(line.chars.map((c) => c.char).join(''));
 
-  // Derived: preview HTML
+  // L'aperçu en HTML
   const previewHtml = $derived(toPreviewHtml(line.chars));
 
-  // Derived: char count
+  // Nombre de caractères
   const charCount = $derived(line.chars.length);
 
-  // Sync textarea selection → state
+  // Recopie la sélection du champ dans l'état
   function syncSelection() {
     if (!textarea) return;
     selStart = textarea.selectionStart;
@@ -36,24 +37,24 @@
     onselectionchange?.(selStart, selEnd);
   }
 
-  // Handle text input: sync textarea text → styled chars
+  // À chaque frappe : du texte du champ vers les caractères stylés
   function handleInput() {
     const newText = textarea.value;
     const oldChars = line.chars;
     const newChars: StyledChar[] = [];
 
-    // Diff-based approach: figure out what changed
+    // Comparaison avec l'ancien texte pour trouver ce qui a changé
     const oldText = oldChars.map((c) => c.char).join('');
 
     if (newText === oldText) return;
 
-    // Find common prefix length
+    // Longueur du début commun
     let prefixLen = 0;
     while (prefixLen < oldText.length && prefixLen < newText.length && oldText[prefixLen] === newText[prefixLen]) {
       prefixLen++;
     }
 
-    // Find common suffix length
+    // Longueur de la fin commune
     let suffixLen = 0;
     while (
       suffixLen < (oldText.length - prefixLen) &&
@@ -63,12 +64,12 @@
       suffixLen++;
     }
 
-    // Keep prefix chars as-is
+    // Le début commun garde son style
     for (let i = 0; i < prefixLen; i++) {
       newChars.push(oldChars[i]);
     }
 
-    // Inserted chars get current brush style
+    // Les caractères tapés prennent le style actif
     const insertedCount = newText.length - prefixLen - suffixLen;
     for (let i = 0; i < insertedCount; i++) {
       newChars.push({
@@ -77,7 +78,7 @@
       });
     }
 
-    // Keep suffix chars as-is
+    // La fin commune garde son style
     for (let i = oldText.length - suffixLen; i < oldText.length; i++) {
       newChars.push(oldChars[i]);
     }
@@ -85,11 +86,11 @@
     line.chars = newChars;
     line = line;
 
-    // Restore selection after state update
+    // Relit la sélection une fois l'état mis à jour
     requestAnimationFrame(() => syncSelection());
   }
 
-  // Build overlay HTML with selection highlight
+  // Le HTML du calque affiché, sélection surlignée
   function buildOverlayHtml(chars: StyledChar[], start: number, end: number, hasFocus: boolean): string {
     if (chars.length === 0) return '';
 
@@ -108,7 +109,7 @@
       if (style.underlined) deco.push('underline');
       if (style.strikethrough) deco.push('line-through');
       if (deco.length) styles.push(`text-decoration:${deco.join(' ')}`);
-      if (inSelection) styles.push('background:rgba(94,144,255,0.35);border-radius:2px');
+      if (inSelection) styles.push('background:var(--accent-lo)');
 
       const cls = style.obfuscated ? ' class="mc-obfuscated"' : '';
 
@@ -126,25 +127,25 @@
 </script>
 
 <div class="editor-line">
-  <div class="line-header">
-    <span class="line-label">{label}</span>
-    <span class="char-count" class:warn={charCount > 40}>{charCount}/45</span>
+  <div class="line-head">
+    <span class="label">{label}</span>
+    <span class="count" class:warn={charCount > 40}>{charCount}/45</span>
   </div>
 
-  <div class="editor-surface" class:focused>
-    <!-- Styled overlay -->
-    <div class="overlay" aria-hidden="true">
+  <!-- Le calque stylé s'affiche, le champ invisible posé dessus reçoit la frappe. -->
+  <div class="motd surface">
+    <div class="overlay mc-shadow" aria-hidden="true">
       {#if line.chars.length === 0}
-        <span class="placeholder">Tapez votre MOTD ici...</span>
+        <span class="mc-hint">Tape ton texte ici…</span>
       {:else}
         {@html overlayHtml}
       {/if}
     </div>
 
-    <!-- Hidden textarea for text input -->
     <textarea
       bind:this={textarea}
       class="hidden-input"
+      aria-label={label}
       value={plainText}
       oninput={handleInput}
       onselect={syncSelection}
@@ -162,96 +163,65 @@
 
 <style>
   .editor-line {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    display: grid;
+    gap: var(--s2);
+    min-width: 0;
   }
 
-  .line-header {
+  .line-head {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    align-items: center;
+    gap: var(--s2);
   }
 
-  .line-label {
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ink-2, #5a7894);
+  .count {
+    margin-top: 0;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
   }
 
-  .char-count {
-    font-family: 'Minecraft', 'JetBrains Mono', monospace;
-    font-size: 0.65rem;
-    font-weight: 600;
-    color: var(--ink-2, #5a7894);
+  .count.warn {
+    color: var(--bad);
   }
 
-  .char-count.warn {
-    color: var(--danger, #b83b3b);
-  }
-
-  .editor-surface {
+  /* Le fond de la liste du jeu (classe .motd d'app.css), en plus compact. */
+  .surface {
     position: relative;
-    background:
-      linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)),
-      url('/images/ui/mc_dirt.jpg');
-    background-size: auto, 128px 128px;
-    background-repeat: repeat;
-    image-rendering: pixelated;
-    border: 2px solid #1a1a1a;
-    border-radius: 6px;
-    min-height: 36px;
+    padding: var(--s2) var(--s3);
+    overflow: hidden;
     cursor: text;
-    transition: border-color 160ms ease;
   }
 
-  .editor-surface.focused {
-    border-color: var(--blue-0, #5e90ff);
+  .surface:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 
   .overlay {
-    padding: 8px 12px;
-    font-family: 'Minecraft', 'JetBrains Mono', 'Courier New', monospace;
-    font-size: 0.82rem;
-    line-height: 1.4;
-    color: #aaaaaa;
-    white-space: pre;
-    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
+    min-height: 20px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     pointer-events: none;
-    min-height: 1.4em;
   }
 
-  .overlay :global(.mc-obfuscated) {
-    animation: mc-scramble 100ms infinite;
-    display: inline-block;
-  }
-
-  @keyframes mc-scramble {
-    0% { opacity: 1; }
-    50% { opacity: 0.7; }
-    100% { opacity: 1; }
-  }
-
-  .placeholder {
-    color: #999999;
-    font-style: italic;
-  }
-
+  /* Même police, même taille et même retour à la ligne que le calque : le clic tombe au bon
+     caractère. */
   .hidden-input {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+    padding: var(--s2) var(--s3);
+    border: 0;
     opacity: 0;
-    font-family: 'Minecraft', 'JetBrains Mono', monospace;
-    font-size: 0.82rem;
-    padding: 8px 12px;
-    border: none;
     background: transparent;
     color: transparent;
     caret-color: transparent;
+    font: 16px/20px var(--font-mc);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     resize: none;
     outline: none;
     overflow: hidden;

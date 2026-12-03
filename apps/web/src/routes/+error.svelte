@@ -1,238 +1,152 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import SEO from '$lib/components/SEO.svelte';
 
-  interface ErrorConfig {
-    eyebrow: string;
+  type ErrorView = {
     title: string;
-    description: string;
+    lead: string;
     image: string;
-    primaryLabel: string;
-    primaryHref: string;
-    secondaryLabel?: string;
-    secondaryHref?: string;
-  }
+    /** Point de l'image à garder visible quand elle est recadrée. */
+    focus: string;
+  };
 
-  function buildConfig(): ErrorConfig {
-    const status = page.status;
-    const message = page.error?.message;
+  const status = $derived(page.status);
 
+  const view = $derived.by((): ErrorView => {
     if (status === 404) {
       return {
-        eyebrow: 'Erreur 404',
         title: 'Chunk introuvable',
-        description:
-          "Ce chunk n'a pas été généré. La page que tu cherches n'existe pas ou a été déplacée.",
-        image: '/images/errors/error-404-v01.png',
-        primaryLabel: "Retour à l'accueil",
-        primaryHref: '/',
-        secondaryLabel: 'Explorer les skins',
-        secondaryHref: '/skins'
+        lead: 'Ce chunk n’a jamais été généré : la page n’existe pas, ou elle a changé d’adresse.',
+        image: '/images/errors/error-404-v01.webp',
+        focus: '72% 55%',
       };
     }
-
     if (status >= 500) {
       return {
-        eyebrow: `Erreur ${status}`,
-        title: 'Le serveur a crashé',
-        description:
-          "Une explosion de TNT côté serveur. Notre équipe travaille à l'extinction de l'incendie.",
-        image: '/images/errors/error-5xx-v01.png',
-        primaryLabel: "Retour à l'accueil",
-        primaryHref: '/',
-        secondaryLabel: 'Réessayer'
+        title: 'Le serveur a planté',
+        lead: 'Quelque chose a cassé de notre côté. Réessaie dans un instant ; si ça dure, préviens-nous.',
+        image: '/images/errors/error-5xx-v01.webp',
+        focus: '55% 50%',
       };
     }
-
     return {
-      eyebrow: `Erreur ${status}`,
-      title: 'Accès refusé',
-      description: message ?? "Tu n'as pas les permissions pour accéder à cette zone.",
-      image: '/images/errors/error-generic-v01.png',
-      primaryLabel: "Retour à l'accueil",
-      primaryHref: '/'
+      title: status === 401 || status === 403 ? 'Accès refusé' : 'Page impossible à afficher',
+      lead: page.error?.message || 'Ce portail ne s’ouvre pas pour toi.',
+      image: '/images/errors/error-generic-v01.webp',
+      focus: '50% 50%',
     };
-  }
-
-  const cfg = $derived(buildConfig());
-
-  function retry() {
-    window.location.reload();
-  }
+  });
 </script>
 
-<main class="error-root">
-  <section class="error-stage" data-kind={page.status >= 500 ? 'server' : page.status === 404 ? 'notfound' : 'generic'}>
-    <div
-      class="error-bg"
-      style="background-image: url('{cfg.image}');"
-      aria-hidden="true"
-    ></div>
+<SEO title="{view.title} (erreur {status})" description={view.lead} noindex />
 
-    <div class="error-content">
-      <!-- Code fantôme en arrière-plan -->
-      <span class="error-ghost" aria-hidden="true">{page.status}</span>
+<main class="error">
+  <div class="scene" style="background-image: url('{view.image}'); background-position: {view.focus};" aria-hidden="true"></div>
 
-      <p class="error-eyebrow">{cfg.eyebrow}</p>
-      <h1 class="error-title">{cfg.title}</h1>
-      <p class="error-desc">{cfg.description}</p>
+  <div class="inner">
+    <p class="code">Erreur {status}</p>
+    <h1>{view.title}</h1>
+    <p class="lead">{view.lead}</p>
 
-      <div class="error-actions">
-        <a class="btn btn-primary" href={cfg.primaryHref}>{cfg.primaryLabel}</a>
-        {#if cfg.secondaryLabel}
-          {#if cfg.secondaryHref}
-            <a class="btn btn-secondary" href={cfg.secondaryHref}>{cfg.secondaryLabel}</a>
-          {:else}
-            <button class="btn btn-secondary" onclick={retry}>{cfg.secondaryLabel}</button>
-          {/if}
-        {/if}
-      </div>
+    <div class="actions">
+      {#if status >= 500}
+        <button class="btn btn-primary" type="button" onclick={() => window.location.reload()}>Réessayer</button>
+        <a class="btn" href="/">Retour à l’accueil</a>
+        <a class="btn" href="/contact">Signaler le problème</a>
+      {:else}
+        <a class="btn btn-primary" href="/">Retour à l’accueil</a>
+        <a class="btn" href="/servers">Voir les serveurs</a>
+        <a class="btn" href="/skins">Voir les skins</a>
+      {/if}
     </div>
-  </section>
+  </div>
 </main>
 
 <style>
-  .error-root {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* ── Stage ─────────────────────────────────────────── */
-  .error-stage {
+  .error {
+    --intro: 520px;
+    --intro-end: calc((100% - var(--page)) / 2 + var(--intro));
     position: relative;
-    flex: 1;
-    min-height: min(520px, 72vh);
-    display: flex;
+    isolation: isolate;
+    display: grid;
     align-items: center;
-    justify-content: center;
+    min-height: min(640px, 78vh);
     overflow: hidden;
   }
 
-  /* Image de fond */
-  .error-bg {
+  .scene {
     position: absolute;
     inset: 0;
+    z-index: -2;
     background-size: cover;
-    background-position: center;
-    background-color: #080e16; /* fallback si l'image n'est pas encore générée */
-    transform: scale(1.04); /* léger zoom pour éviter les bords blancs */
+    background-repeat: no-repeat;
   }
 
-  /* Overlay gradient — 404 : léger */
-  .error-stage::after {
+  /* Le texte reste sur le fond plein ; l'image apparaît à droite. */
+  .error::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(5, 6, 8, 0.12) 0%, rgba(11, 19, 28, 0.22) 50%, rgba(5, 6, 8, 0.55) 100%);
-  }
-
-  /* Overlay gradient — 5xx : plus sombre, dramatique */
-  .error-stage[data-kind='server']::after {
+    z-index: -1;
     background:
-      radial-gradient(ellipse 60% 50% at 50% 40%, rgba(80, 20, 5, 0.35), transparent),
-      linear-gradient(180deg, rgba(5, 6, 8, 0.45) 0%, rgba(11, 19, 28, 0.65) 50%, rgba(5, 6, 8, 0.88) 100%);
+      linear-gradient(
+        90deg,
+        var(--bg) 0,
+        var(--bg) calc(var(--intro-end) + 24px),
+        color-mix(in srgb, var(--bg) 70%, transparent) calc(var(--intro-end) + 140px),
+        transparent calc(var(--intro-end) + 400px)
+      ),
+      linear-gradient(180deg, transparent 80%, var(--bg) 100%);
   }
 
-  /* Overlay gradient — générique : léger */
-  .error-stage[data-kind='generic']::after {
-    background: linear-gradient(180deg, rgba(5, 6, 8, 0.10) 0%, rgba(11, 19, 28, 0.18) 50%, rgba(5, 6, 8, 0.50) 100%);
+  .inner {
+    width: var(--page);
+    margin: 0 auto;
+    padding: var(--s6) 0;
   }
 
-  /* ── Contenu ────────────────────────────────────────── */
-  .error-content {
-    position: relative;
-    z-index: 1;
+  .inner > * {
+    max-width: var(--intro);
+  }
+
+  .code {
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  h1 {
+    margin-top: var(--s2);
+  }
+
+  .lead {
+    margin-top: var(--s3);
+  }
+
+  .actions {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 3.5rem 2rem 4rem;
-    max-width: 600px;
-    gap: 0;
-  }
-
-  /* Code fantôme */
-  .error-ghost {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -54%);
-    font-family: 'Teko', sans-serif;
-    font-size: clamp(8rem, 22vw, 16rem);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    color: rgba(255, 255, 255, 0.06);
-    pointer-events: none;
-    user-select: none;
-    white-space: nowrap;
-  }
-
-  /* Eyebrow */
-  .error-eyebrow {
-    margin: 0 0 0.7rem;
-    font-family: 'Chakra Petch', sans-serif;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--gold-0);
-    position: relative;
-  }
-
-  .error-eyebrow::before,
-  .error-eyebrow::after {
-    content: '—';
-    margin: 0 0.5em;
-    opacity: 0.6;
-  }
-
-  /* Titre principal */
-  .error-title {
-    margin: 0 0 1rem;
-    font-family: 'Teko', sans-serif;
-    font-size: clamp(2.6rem, 7vw, 4.4rem);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    color: #fff;
-    position: relative;
-  }
-
-  /* Description */
-  .error-desc {
-    margin: 0 0 2rem;
-    font-family: 'Chakra Petch', sans-serif;
-    font-size: 0.92rem;
-    line-height: 1.65;
-    color: rgba(255, 255, 255, 0.65);
-    max-width: 420px;
-    position: relative;
-  }
-
-  /* Boutons */
-  .error-actions {
-    display: flex;
-    gap: 0.7rem;
-    justify-content: center;
     flex-wrap: wrap;
-    position: relative;
+    gap: var(--s2);
+    margin-top: var(--s5);
   }
 
-  /* Hérite des styles .btn, .btn-primary, .btn-secondary de app.css */
-
-  /* ── Responsive ─────────────────────────────────────── */
-  @media (max-width: 480px) {
-    .error-actions {
-      flex-direction: column;
-      width: 100%;
-      max-width: 280px;
+  @media (max-width: 900px) {
+    .error {
+      align-items: start;
+      min-height: 0;
     }
 
-    .error-actions .btn {
-      width: 100%;
-      text-align: center;
+    .inner {
+      padding-bottom: 300px;
+    }
+
+    .error::before {
+      background: linear-gradient(
+        180deg,
+        var(--bg) 0,
+        var(--bg) calc(100% - 380px),
+        color-mix(in srgb, var(--bg) 55%, transparent) calc(100% - 300px),
+        transparent calc(100% - 220px)
+      );
     }
   }
 </style>

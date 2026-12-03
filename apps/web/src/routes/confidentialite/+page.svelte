@@ -1,237 +1,115 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import SEO from '$lib/components/SEO.svelte';
+  import PageHeader from '$lib/components/ui/PageHeader.svelte';
   import { analyticsDenied, denyAnalytics, grantAnalytics } from '$lib/analytics';
 
-  // L'état vit dans le stockage local du visiteur : il n'existe pas au rendu
-  // serveur. On part donc de « accepté », qui est le défaut du site, et on
-  // corrige au montage plutôt que d'afficher une bascule vide le temps de
-  // l'hydratation.
-  let refuse = $state(false);
-  let pret = $state(false);
+  // Le choix vit dans le stockage local du visiteur : il n'existe pas au rendu serveur. On part
+  // donc de « accepté », le défaut du site, et on corrige au montage plutôt que d'afficher une
+  // bascule vide le temps de l'hydratation.
+  let denied = $state(false);
+  let ready = $state(false);
 
   onMount(() => {
-    refuse = analyticsDenied();
-    pret = true;
+    denied = analyticsDenied();
+    ready = true;
   });
 
-  function basculer() {
-    if (refuse) grantAnalytics();
+  function toggleAnalytics() {
+    if (denied) grantAnalytics();
     else denyAnalytics();
-    refuse = !refuse;
+    denied = !denied;
   }
 </script>
 
 <SEO
-  title="Politique de Confidentialité — MCInfo"
-  description="Politique de confidentialité de MCInfo : données collectées, cookies et droits des utilisateurs."
+  title="Politique de confidentialité"
+  description="Ce que MCInfo enregistre quand tu l’utilises, combien de temps, et comment refuser la mesure d’audience ou faire effacer tes données."
   canonical="/confidentialite"
+  breadcrumbs={[
+    { name: 'Accueil', href: '/' },
+    { name: 'Confidentialité', href: '/confidentialite' },
+  ]}
 />
 
-<main class="legal-page">
-  <h1 class="legal-title">Politique de Confidentialité</h1>
-  <p class="legal-subtitle">Dernière mise à jour : avril 2026</p>
+<main class="page">
+  <PageHeader
+    title="Politique de confidentialité"
+    crumbs={[{ name: 'Accueil', href: '/' }, { name: 'Confidentialité' }]}
+    lead="Mise à jour en décembre 2026. Le site enregistre peu de choses, et rien n’est vendu ni transmis à un tiers à des fins commerciales."
+  />
 
-  <section class="legal-section">
-    <h2>Responsable du traitement</h2>
-    <p>Le responsable du traitement des données est Ahmed Karim (PedroKarim), opérant sous la marque <a href="https://ascencia.re/" target="_blank" rel="noreferrer">Ascencia</a>.</p>
-    <p>Contact : <a href="mailto:contact@ascencia.re">contact@ascencia.re</a></p>
-  </section>
+  <div class="legal">
+    <section aria-labelledby="controller">
+      <h2 id="controller">Responsable du traitement</h2>
+      <p>Ahmed Karim (PedroKarim), sous la marque <a href="https://ascencia.re/" target="_blank" rel="noopener noreferrer">Ascencia</a>. Contact : <a href="mailto:contact@ascencia.re">contact@ascencia.re</a>.</p>
+    </section>
 
-  <section class="legal-section">
-    <h2>Données collectées</h2>
-    <p>MCInfo collecte le minimum de données nécessaires au fonctionnement du service :</p>
-    <ul>
-      <li><strong>Données de navigation</strong> — adresse IP, user-agent, pages visitées. Ces données sont utilisées à des fins de statistiques anonymes et de sécurité.</li>
-      <li><strong>Recherches</strong> — les pseudos joueurs et adresses de serveurs recherchés sont temporairement mis en cache pour améliorer les performances. Ces données sont publiques par nature (API Mojang, protocole Minecraft).</li>
-      <li><strong>Cookies</strong> — MCInfo utilise uniquement des cookies techniques essentiels au fonctionnement du site. Aucun cookie publicitaire ou de tracking tiers n'est utilisé.</li>
-      <li><strong>Mesure d'audience</strong> — les pages consultées et les outils utilisés sont comptabilisés par <a href="https://sarutobi.ascencia.re/" target="_blank" rel="noreferrer">Sarutobi</a>, une instance auto-hébergée par Ascencia. Aucune donnée n'est transmise à un tiers, et un identifiant anonyme est conservé dans votre navigateur pour ne pas compter deux fois la même visite. Vous pouvez la refuser ci-dessous.</li>
-    </ul>
-  </section>
+    <section aria-labelledby="collected">
+      <h2 id="collected">Ce qui est enregistré</h2>
+      <dl class="facts">
+        <dt>Navigation</dt>
+        <dd>Adresse IP, navigateur et pages vues, pour la sécurité du service et la limite de requêtes de l’API.</dd>
+        <dt>Recherches</dt>
+        <dd>Les pseudos et les adresses de serveurs consultés, pour les listes « les plus consultés » et « vus récemment ». Ce sont des données publiques du jeu.</dd>
+        <dt>J’aime</dt>
+        <dd>Une empreinte de ton adresse IP (hachée avec un sel, l’adresse elle-même n’est pas gardée), pour qu’un « J’aime » ne compte qu’une fois.</dd>
+        <dt>Cookies</dt>
+        <dd>Seulement ceux qu’il faut pour faire marcher le site. Aucun cookie publicitaire ni de pistage tiers.</dd>
+        <dt>Audience</dt>
+        <dd>Les pages et les outils consultés, comptés par <a href="https://sarutobi.ascencia.re/" target="_blank" rel="noopener noreferrer">Sarutobi</a>, un outil hébergé par Ascencia. Un identifiant anonyme reste dans ton navigateur pour ne pas compter deux fois la même visite.</dd>
+      </dl>
+    </section>
 
-  <section class="legal-section">
-    <h2>Refuser la mesure d'audience</h2>
-    <p>
-      La mesure démarre dès la première visite, sans bandeau : elle ne sert qu'à savoir quelles pages
-      et quels outils sont consultés. Vous pouvez vous y opposer à tout moment, et ce choix est
-      conservé dans ce navigateur.
-    </p>
+    <section aria-labelledby="optout">
+      <h2 id="optout">Refuser la mesure d’audience</h2>
+      <p>La mesure démarre dès la première visite, sans bandeau, et ne sert qu’à savoir quelles pages et quels outils servent. Tu peux la refuser ici ; le choix reste enregistré dans ce navigateur.</p>
+      <div class="optout panel">
+        <p aria-live="polite">
+          {#if !ready}
+            Lecture de ton choix…
+          {:else if denied}
+            <span class="status" style="color: var(--bad)">Désactivée</span> sur ce navigateur.
+          {:else}
+            <span class="status" style="color: var(--ok)">Active</span> sur ce navigateur.
+          {/if}
+        </p>
+        <button type="button" class="btn" onclick={toggleAnalytics} disabled={!ready}>
+          {denied ? 'Réactiver la mesure' : 'Refuser la mesure'}
+        </button>
+      </div>
+      <p>Le réglage ne suit pas d’un navigateur à l’autre : il faut le refaire sur un autre appareil, ou après avoir effacé les données du site.</p>
+    </section>
 
-    <div class="optout">
-      <p class="optout-state" aria-live="polite">
-        {#if !pret}
-          Chargement de votre choix…
-        {:else if refuse}
-          La mesure d'audience est <strong>désactivée</strong> sur ce navigateur.
-        {:else}
-          La mesure d'audience est <strong>active</strong> sur ce navigateur.
-        {/if}
-      </p>
-      <button type="button" class="optout-button" onclick={basculer} disabled={!pret}>
-        {refuse ? 'Réactiver la mesure' : 'Refuser la mesure'}
-      </button>
-    </div>
+    <section aria-labelledby="retention">
+      <h2 id="retention">Durée de conservation</h2>
+      <p>Les réponses en cache (statut des serveurs, profils, rendus de skin) restent entre une minute et une heure selon leur nature. Les compteurs de consultation et de « J’aime » restent tant que le site existe, sans adresse IP en clair.</p>
+    </section>
 
-    <p class="optout-note">
-      Ce réglage est enregistré localement : il ne suit pas votre compte et devra être refait sur un
-      autre navigateur ou après effacement des données du site.
-    </p>
-  </section>
+    <section aria-labelledby="third-parties">
+      <h2 id="third-parties">Services appelés</h2>
+      <p>Pour afficher une fiche, le serveur de MCInfo appelle l’API de Mojang (pseudos, skins, capes officielles), OptiFine et LabyMod (capes), et interroge le serveur Minecraft demandé avec le protocole du jeu. Seule exception : pour afficher un skin en 3D, ton navigateur charge sa texture sur textures.minecraft.net, le serveur d’images de Mojang.</p>
+    </section>
 
-  <section class="legal-section">
-    <h2>Utilisation des données</h2>
-    <p>Les données collectées sont utilisées exclusivement pour :</p>
-    <ul>
-      <li>Assurer le fonctionnement et la performance du service</li>
-      <li>Produire des statistiques de consultation anonymes</li>
-      <li>Afficher les contenus populaires (skins, serveurs les plus consultés)</li>
-      <li>Protéger le service contre les abus</li>
-    </ul>
-    <p><strong>Aucune donnée n'est vendue, partagée ou transmise à des tiers à des fins commerciales.</strong></p>
-  </section>
-
-  <section class="legal-section">
-    <h2>Durée de conservation</h2>
-    <p>Les données de cache (serveurs, skins) sont conservées de quelques minutes à quelques heures selon leur nature.</p>
-    <p>Les statistiques de consultation anonymisées peuvent être conservées sans limite de durée.</p>
-  </section>
-
-  <section class="legal-section">
-    <h2>Vos droits</h2>
-    <p>Conformément au RGPD, vous disposez des droits suivants :</p>
-    <ul>
-      <li><strong>Accès</strong> — obtenir une copie des données vous concernant</li>
-      <li><strong>Rectification</strong> — corriger des données inexactes</li>
-      <li><strong>Suppression</strong> — demander l'effacement de vos données</li>
-      <li><strong>Opposition</strong> — vous opposer au traitement de vos données</li>
-    </ul>
-    <p>Pour exercer ces droits, contactez-nous à <a href="mailto:contact@ascencia.re">contact@ascencia.re</a>.</p>
-  </section>
-
-  <section class="legal-section">
-    <h2>Services tiers</h2>
-    <p>MCInfo interagit avec les services suivants pour fournir ses fonctionnalités :</p>
-    <ul>
-      <li><strong>API Mojang</strong> — résolution de pseudos et récupération de skins (données publiques)</li>
-      <li><strong>Protocole Minecraft</strong> — ping des serveurs pour afficher leur statut en temps réel</li>
-    </ul>
-  </section>
+    <section aria-labelledby="rights">
+      <h2 id="rights">Tes droits</h2>
+      <p>Le RGPD te donne le droit d’obtenir une copie des données qui te concernent, de les faire corriger ou effacer, et de t’opposer à leur traitement. Écris à <a href="mailto:contact@ascencia.re">contact@ascencia.re</a> ; la demande est traitée dans le mois.</p>
+    </section>
+  </div>
 </main>
 
 <style>
-  .legal-page {
-    width: var(--layout-width, min(800px, calc(100% - 2rem)));
-    margin: 2rem auto 3rem;
-  }
-
-  .legal-title {
-    font-family: 'Teko', sans-serif;
-    font-size: 2.4rem;
-    font-weight: 600;
-    color: var(--ink-0, #0f253a);
-    margin: 0;
-    line-height: 1.1;
-  }
-
-  .legal-subtitle {
-    font-size: 0.95rem;
-    color: var(--ink-2, #5a7894);
-    margin: 0.3rem 0 0;
-  }
-
-  .legal-section {
-    margin-top: 1.8rem;
-    padding-top: 1.4rem;
-    border-top: 1px solid rgba(72, 112, 156, 0.2);
-  }
-
-  .legal-section h2 {
-    font-family: 'Teko', sans-serif;
-    font-size: 1.4rem;
-    font-weight: 600;
-    color: var(--ink-0, #0f253a);
-    margin: 0 0 0.6rem;
-    line-height: 1.15;
-  }
-
-  .legal-section p,
-  .legal-section li {
-    font-size: 0.88rem;
-    color: var(--ink-1, #2a4a66);
-    line-height: 1.6;
-    margin: 0.3rem 0;
-  }
-
-  .legal-section ul {
-    padding-left: 1.2rem;
-    margin: 0.5rem 0;
-  }
-
-  .legal-section li {
-    margin: 0.4rem 0;
-  }
-
-  .legal-section a {
-    color: #2a6faa;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
-  .legal-section a:hover {
-    color: #0e3a62;
-  }
-
   .optout {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.8rem;
-    margin: 0.9rem 0 0;
-    padding: 0.9rem 1rem;
-    border: 1px solid rgba(72, 112, 156, 0.25);
-    border-radius: 10px;
-    background: rgba(72, 112, 156, 0.05);
+    gap: var(--s3);
+    margin: var(--s3) 0;
+    padding: var(--s3) var(--s4);
   }
 
-  .optout-state {
-    margin: 0;
-    font-size: 0.88rem;
-    color: var(--ink-1, #2a4a66);
-  }
-
-  .optout-button {
-    flex-shrink: 0;
-    padding: 0.5rem 0.95rem;
-    border: 1px solid #2a6faa;
-    border-radius: 8px;
-    background: #2a6faa;
-    color: #fff;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-      background 0.15s ease,
-      opacity 0.15s ease;
-  }
-
-  .optout-button:hover:not(:disabled) {
-    background: #0e3a62;
-  }
-
-  .optout-button:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-
-  .optout-button:focus-visible {
-    outline: 2px solid #0e3a62;
-    outline-offset: 2px;
-  }
-
-  .optout-note {
-    font-size: 0.8rem !important;
-    color: var(--ink-2, #5a7894) !important;
-    margin-top: 0.6rem !important;
+  .optout p {
+    min-width: 0;
   }
 </style>

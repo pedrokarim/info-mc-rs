@@ -107,3 +107,6 @@ export interface ApiErrorResponse {
   error?: string;
   message?: string;
 }
+
+/** Ce que les listes gardent d'un relevé en direct. */
+export type LiveServer = Pick<ServerApiResponse, 'online' | 'players' | 'latency_ms' | 'favicon' | 'motd'>;

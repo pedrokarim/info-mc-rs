@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
 import { fetchPopularPlayers, fetchPopularServers } from '$lib/server/mc-api';
 
-const SITE_URL = 'https://mcinfo.ascencia.re';
+import { SITE_URL } from '$lib/site';
 
 const STATIC_PAGES = [
   { path: '/', priority: '1.0', changefreq: 'daily' },

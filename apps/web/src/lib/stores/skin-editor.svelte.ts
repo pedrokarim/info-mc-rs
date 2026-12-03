@@ -5,6 +5,7 @@
 import { getPixel as _getPixel, setPixel as _setPixel, floodFill, drawLine, drawRect, mirrorX } from '$lib/utils/skin-canvas-tools';
 import { findBodyPartAt, isInAnyRegion } from '$lib/utils/skin-uv-regions';
 import type { Color, PixelFilter } from '$lib/utils/skin-canvas-tools';
+import { toModernSkin } from '$lib/utils/skin-format';
 
 // ── Tool types ─────────────────────────────────────────────────────
 export type Tool = 'pencil' | 'eraser' | 'eyedropper' | 'fill' | 'line' | 'rect' | 'pan';
@@ -200,16 +201,21 @@ export function editorDrawRect(x0: number, y0: number, x1: number, y1: number, c
 }
 
 // ── Import / Export ────────────────────────────────────────────────
+/**
+ * Charge un skin dans l'éditeur. Un skin d'avant la 1.8 (64 × 32) passe d'abord au format
+ * 64 × 64 (`toModernSkin`) : étiré tel quel, il déformait tout le personnage. L'état d'avant
+ * part dans l'historique, pour qu'un import se défasse comme un trait de crayon.
+ */
 export function loadFromImage(img: HTMLImageElement) {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
   canvas.height = 64;
   const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, 64, 64);
-  ctx.drawImage(img, 0, 0, 64, 64);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(toModernSkin(img), 0, 0, 64, 64);
   const imgData = ctx.getImageData(0, 0, 64, 64);
-  editorState.pixels.set(imgData.data);
   pushHistory();
+  editorState.pixels.set(imgData.data);
   markDirty();
 }
 

@@ -81,6 +81,9 @@ export function toLegacy(chars: StyledChar[], prefix: '§' | '&' = '§'): string
 function styleToCodes(style: McStyle): string[] {
   const codes: string[] = [];
 
+  // Sans couleur, rien ne remettrait à zéro la couleur et la mise en forme d'avant : §r d'abord.
+  if (!style.color) codes.push('r');
+
   // Color code (resets formatting in legacy)
   if (style.color) {
     const code = hexToCode(style.color);

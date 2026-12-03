@@ -1,4 +1,5 @@
 <script lang="ts">
+  /** Petit bouton de filtre : un `.btn-sm`, enfoncé quand il est actif. */
   export let label = 'Tag';
   export let href: string | undefined = undefined;
   export let active = false;
@@ -11,9 +12,9 @@
 
 {#if href}
   <a
-    class="chip"
+    class="btn btn-sm"
+    class:active
     href={href}
-    data-active={active}
     aria-current={active ? 'page' : undefined}
     {target}
     {rel}
@@ -21,7 +22,7 @@
     {label}
   </a>
 {:else}
-  <button class="chip" {type} aria-pressed={active} {disabled} onclick={onClick}>
+  <button class="btn btn-sm" {type} aria-pressed={active} {disabled} onclick={onClick}>
     {label}
   </button>
 {/if}
