@@ -89,6 +89,14 @@ impl AppState {
         .await
         .expect("failed to create players table");
 
+        // Les listes de joueurs cherchent, pour chaque ligne, un compte plus récent du même pseudo.
+        sqlx::query(
+            "CREATE INDEX IF NOT EXISTS players_username_lower_idx ON players (lower(username))",
+        )
+        .execute(&db)
+        .await
+        .expect("failed to create players username index");
+
         sqlx::query(
             "CREATE TABLE IF NOT EXISTS servers (
                 address TEXT PRIMARY KEY,
