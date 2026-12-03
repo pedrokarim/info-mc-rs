@@ -26,6 +26,12 @@ pub struct RenderParams {
     pub cape_rgba: Option<RgbaImage>,
     /// Back equipment: Cape, Elytra, or None.
     pub back_equipment: BackEquipment,
+    /// Suréchantillonnage : la scène est rendue `supersample` fois plus grande sur chaque axe,
+    /// puis réduite par moyenne de blocs. 1 = aucun ; 4 (par défaut) efface les bords en escalier.
+    pub supersample: u32,
+    /// Moyenne des blocs en lumière linéaire plutôt qu'en sRGB : les bords clairs sur fond
+    /// sombre ne s'assombrissent plus. Sans effet si `supersample` vaut 1.
+    pub linear_downsample: bool,
 }
 
 impl Default for RenderParams {
@@ -39,6 +45,8 @@ impl Default for RenderParams {
             time: 90.0,
             cape_rgba: None,
             back_equipment: BackEquipment::None,
+            supersample: 4,
+            linear_downsample: true,
         }
     }
 }
@@ -79,8 +87,9 @@ pub async fn render_skin_png(
         .request_device(&wgpu::DeviceDescriptor::default(), None)
         .await?;
 
-    let w = params.width;
-    let h = params.height;
+    let supersample = params.supersample.clamp(1, 8);
+    let w = params.width * supersample;
+    let h = params.height * supersample;
 
     // ── Color + depth targets ────────────────────────────────────────
     let color_fmt = wgpu::TextureFormat::Rgba8UnormSrgb;
@@ -445,6 +454,11 @@ pub async fn render_skin_png(
 
     // ── Encode PNG ───────────────────────────────────────────────────
     let img = RgbaImage::from_raw(w, h, pixels).expect("valid dimensions");
+    let img = if supersample > 1 {
+        downsample(&img, supersample, params.linear_downsample)
+    } else {
+        img
+    };
     let mut png_bytes = Vec::new();
     img.write_to(&mut std::io::Cursor::new(&mut png_bytes), ImageFormat::Png)?;
 
@@ -460,6 +474,60 @@ pub(crate) fn camera_matrices(width: u32, height: u32, theta: f32, phi: f32) -> 
     // Character rotation (centered at origin, matching NameMC)
     let rot = Mat4::from_euler(glam::EulerRot::XYZ, phi, theta, 0.0);
     (proj, view, rot)
+}
+
+/// Réduit l'image d'un facteur entier en moyennant chaque bloc `factor`×`factor`.
+/// Les couleurs sont pondérées par l'alpha (prémultipliées) : un pixel transparent du fond ne
+/// noircit pas le bord du personnage.
+fn downsample(src: &RgbaImage, factor: u32, linear: bool) -> RgbaImage {
+    let to_linear: Vec<f32> = (0..256)
+        .map(|v| {
+            let c = v as f32 / 255.0;
+            if !linear {
+                c
+            } else if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        })
+        .collect();
+    let to_srgb = |c: f32| -> u8 {
+        let c = c.clamp(0.0, 1.0);
+        let v = if !linear {
+            c
+        } else if c <= 0.003_130_8 {
+            c * 12.92
+        } else {
+            1.055 * c.powf(1.0 / 2.4) - 0.055
+        };
+        (v * 255.0).round() as u8
+    };
+
+    let (w, h) = (src.width() / factor, src.height() / factor);
+    let count = (factor * factor) as f32;
+    RgbaImage::from_fn(w, h, |x, y| {
+        let mut sum = [0f32; 4];
+        for dy in 0..factor {
+            for dx in 0..factor {
+                let p = src.get_pixel(x * factor + dx, y * factor + dy).0;
+                let a = p[3] as f32 / 255.0;
+                for c in 0..3 {
+                    sum[c] += to_linear[p[c] as usize] * a;
+                }
+                sum[3] += a;
+            }
+        }
+        if sum[3] == 0.0 {
+            return image::Rgba([0, 0, 0, 0]);
+        }
+        image::Rgba([
+            to_srgb(sum[0] / sum[3]),
+            to_srgb(sum[1] / sum[3]),
+            to_srgb(sum[2] / sum[3]),
+            (sum[3] / count * 255.0).round() as u8,
+        ])
+    })
 }
 
 fn align_to(val: u32, align: u32) -> u32 {
@@ -562,6 +630,28 @@ mod tests {
             &RenderParams::default(),
         ));
         assert!(matches!(err, Err(RenderError::InvalidSkinSize(10, 10))));
+    }
+
+    #[test]
+    fn downsample_ignores_the_transparent_background_on_edges() {
+        // Bloc 2×2 : deux pixels rouges opaques, deux pixels transparents (fond).
+        let mut src = RgbaImage::new(2, 2);
+        src.put_pixel(0, 0, image::Rgba([200, 0, 0, 255]));
+        src.put_pixel(1, 0, image::Rgba([200, 0, 0, 255]));
+        for linear in [false, true] {
+            let out = downsample(&src, 2, linear);
+            // Le rouge reste le même (le noir du fond ne s'y mêle pas), seul l'alpha baisse.
+            assert_eq!(
+                out.get_pixel(0, 0).0,
+                [200, 0, 0, 128],
+                "linéaire : {linear}"
+            );
+        }
+        // Bloc entièrement transparent : il le reste.
+        assert_eq!(
+            downsample(&RgbaImage::new(4, 4), 4, true).get_pixel(0, 0).0,
+            [0, 0, 0, 0]
+        );
     }
 
     /// Exécute un futur sans GPU : la validation de la skin échoue avant toute création

@@ -128,6 +128,7 @@ pub async fn render_skin_3d(
             time,
             cape_rgba,
             back_equipment,
+            ..Default::default()
         },
     )
     .await
