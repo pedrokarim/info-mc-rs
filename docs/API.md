@@ -239,8 +239,43 @@ Statistiques du service.
 
 ## Rate Limiting
 
-| Endpoint | Limite | Fenetre |
-|----------|--------|---------|
+Chaque IP a droit à `RATE_LIMIT_MAX` requêtes (100 par défaut) par fenêtre glissante de
+`RATE_LIMIT_WINDOW_SECS` secondes (60 par défaut), toutes routes confondues. Les rendus
+(`/api/v1/render*`) et les capes (`/api/v1/cape/*`) ne sont pas comptés.
+
+### Clé partenaire
+
+Un service partenaire (le bot Discord Ascencia, par exemple) envoie sa clé dans l'en-tête
+`X-McInfo-Key` :
+
+```
+GET /api/v1/server/play.example.net
+X-McInfo-Key: <clé>
+```
+
+Une clé connue est comptée dans sa propre fenêtre, séparée de l'IP, avec
+`PARTNER_RATE_LIMIT_MAX` requêtes (3 000 par défaut) par `RATE_LIMIT_WINDOW_SECS`.
+Une clé inconnue ne provoque pas d'erreur : la requête suit la limite publique de son IP.
+
+| Variable | Défaut | Rôle |
+|----------|--------|------|
+| `RATE_LIMIT_MAX` | `100` | requêtes par IP et par fenêtre |
+| `RATE_LIMIT_WINDOW_SECS` | `60` | durée de la fenêtre, en secondes |
+| `MCINFO_PARTNER_KEYS` | vide | clés partenaires, séparées par des virgules |
+| `PARTNER_RATE_LIMIT_MAX` | `3000` | requêtes par clé partenaire et par fenêtre |
+
+Les clés se génèrent au hasard (`openssl rand -hex 32`) et se posent dans l'environnement du
+serveur, jamais dans le dépôt.
+
+Réponse 429 :
+```json
+{
+  "error": "rate_limit_exceeded",
+  "message": "Too many requests. Please try again later."
+}
+```
+
+----------|--------|---------|
 | `/api/v1/server/*` | 30 requetes | par minute |
 | `/api/v1/player/*` | 60 requetes | par minute |
 | `/api/v1/render/*` | 60 requetes | par minute |

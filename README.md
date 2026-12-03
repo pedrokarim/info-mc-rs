@@ -34,7 +34,7 @@ A self-contained Rust backend + SvelteKit frontend for querying Minecraft server
 - **2D Skin Rendering** — Server-side isometric renders (head, bust, full body)
 - **3D Skin Rendering** — Server-side wgpu renders + client-side Three.js interactive viewer
 - **Smart Caching** — In-memory TTL cache (moka) for all API responses
-- **Rate Limiting** — Per-endpoint rate limits with standard headers
+- **Rate Limiting** — Per-IP sliding window, with separate quotas for partner keys
 - **Gaming UI** — Dark, immersive frontend inspired by NameMC & OriginRealms
 
 ---
@@ -197,8 +197,25 @@ PUBLIC_API_BASE=http://custom-url:3001
 
 ## Rate Limits
 
-| Endpoint | Limit | Window |
-|----------|-------|--------|
+Each client IP gets `RATE_LIMIT_MAX` requests (default 100) per sliding window of
+`RATE_LIMIT_WINDOW_SECS` seconds (default 60), across all routes. Renders (`/api/v1/render*`)
+and capes (`/api/v1/cape/*`) are not counted.
+
+Partner services send their key in the `X-McInfo-Key` header. A known key gets its own
+window, separate from the IP, with `PARTNER_RATE_LIMIT_MAX` requests (default 3000) per
+`RATE_LIMIT_WINDOW_SECS`. An unknown key is not an error: the request falls back to the
+public per-IP limit.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `RATE_LIMIT_MAX` | `100` | requests per IP per window |
+| `RATE_LIMIT_WINDOW_SECS` | `60` | window length in seconds |
+| `MCINFO_PARTNER_KEYS` | empty | comma-separated partner keys |
+| `PARTNER_RATE_LIMIT_MAX` | `3000` | requests per partner key per window |
+
+Generate keys randomly (`openssl rand -hex 32`) and set them in the server environment, never in the repository.
+
+----------|-------|--------|
 | `/server/*` | 30 req | 1 min |
 | `/player/*` | 60 req | 1 min |
 | `/render/*` | 60 req | 1 min |

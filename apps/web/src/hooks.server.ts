@@ -19,7 +19,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
     const headers = new Headers();
     // Transmet les en-têtes utiles, dont le cookie de session et l'origine CSRF.
-    for (const key of ['content-type', 'accept', 'cookie', 'origin', 'x-forwarded-for']) {
+    for (const key of ['content-type', 'accept', 'cookie', 'origin', 'x-forwarded-for', 'x-mcinfo-key']) {
       const val = event.request.headers.get(key);
       if (val) headers.set(key, val);
     }
