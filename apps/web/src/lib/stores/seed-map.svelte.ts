@@ -3,6 +3,7 @@
 /// Supports multiple independent instances via createSeedMapStore().
 
 import { browser } from '$app/environment';
+import { readSeedMapLink, stripSeedMapLink } from '$lib/seed-map-url';
 
 const TILE_SIZE = 64;
 const WORKER_COUNT = Math.min(8, Math.max(2, (typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 4) - 1));
@@ -506,6 +507,20 @@ export function createSeedMapStore(): SeedMapStore {
 
 	function restoreState(): boolean {
 		if (!browser) return false;
+
+		// Lien direct (?seed=…&edition=…) : prioritaire sur le fragment et sur la dernière
+		// carte enregistrée, puisque le visiteur arrive pour cette graine-là.
+		const link = readSeedMapLink(window.location.search);
+		if (link) {
+			state.seedInput = link.seed;
+			if (link.edition) state.edition = link.edition;
+			state.centerX = 0;
+			state.centerZ = 0;
+			const url = window.location.pathname + stripSeedMapLink(window.location.search);
+			history.replaceState(history.state, '', url);
+			return true;
+		}
+
 		const hash = window.location.hash.slice(1);
 		if (hash) {
 			const params = new URLSearchParams(hash);
