@@ -17,6 +17,9 @@ pub struct ServerQuery {
     pub r#type: String,
 }
 
+/// En mode auto, délai laissé à Java une fois que Bedrock a répondu.
+const JAVA_GRACE: std::time::Duration = std::time::Duration::from_millis(1500);
+
 fn default_type() -> String {
     "auto".to_string()
 }
@@ -230,16 +233,33 @@ async fn lookup_server(
         "bedrock" => ping_bedrock(&resolved, address_info, &now).await,
         "java" => ping_java(&resolved, address_info, &now).await,
         _ => {
-            // Java et Bedrock en même temps, Java prioritaire : un serveur hors ligne
-            // attendait les deux délais l'un après l'autre (10 s).
-            let (java_result, bedrock) = tokio::join!(
-                ping_java(&resolved, address_info.clone(), &now),
-                ping_bedrock(&resolved, address_info, &now),
-            );
-            if java_result.online || !bedrock.online {
-                java_result
-            } else {
-                bedrock
+            // Java et Bedrock en même temps, Java prioritaire. Un serveur Java en ligne répond
+            // sans attendre le délai du ping Bedrock ; un serveur hors ligne n'attend plus les
+            // deux délais l'un après l'autre (10 s).
+            let java = ping_java(&resolved, address_info.clone(), &now);
+            let bedrock = ping_bedrock(&resolved, address_info, &now);
+            tokio::pin!(java, bedrock);
+            tokio::select! {
+                java_result = &mut java => {
+                    if java_result.online {
+                        java_result
+                    } else {
+                        let bedrock_result = bedrock.await;
+                        if bedrock_result.online { bedrock_result } else { java_result }
+                    }
+                }
+                bedrock_result = &mut bedrock => {
+                    if !bedrock_result.online {
+                        java.await
+                    } else {
+                        // Bedrock répond : Java a encore un court délai (serveur des deux
+                        // éditions), puis la réponse Bedrock part sans attendre ses 5 s.
+                        match tokio::time::timeout(JAVA_GRACE, &mut java).await {
+                            Ok(java_result) if java_result.online => java_result,
+                            _ => bedrock_result,
+                        }
+                    }
+                }
             }
         }
     };
