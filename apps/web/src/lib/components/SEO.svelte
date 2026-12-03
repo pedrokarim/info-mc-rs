@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
-   * JSON pour une balise <script> : `<` devient `<`. L'adresse d'un serveur ou un
-   * pseudo vient de l'URL ; tel quel, un `</script>` dans l'adresse fermait la balise et
-   * la suite s'exécutait.
+   * JSON à poser dans une balise de script : chaque chevron ouvrant devient son échappement
+   * Unicode. L'adresse d'un serveur ou un pseudo vient de l'URL ; tel quel, une balise
+   * fermante dans l'adresse terminait le JSON-LD et la suite s'exécutait.
    */
   function safeJson(value: unknown): string {
     return JSON.stringify(value).replace(/</g, '\\u003c');
