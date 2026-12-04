@@ -3,6 +3,7 @@
   import CapeCard from '$lib/components/ui/CapeCard.svelte';
   import CapeDetailModal from '$lib/components/ui/CapeDetailModal.svelte';
   import PageHeader from '$lib/components/ui/PageHeader.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
   import SEO from '$lib/components/SEO.svelte';
   import {
     CAPES_CATALOG,
@@ -19,6 +20,7 @@
 
   let activeCategory = $state<string>('all');
   let sort = $state<CapeSort>('newest');
+  const SORT_OPTIONS = SORTS.map((s) => ({ value: s.id, label: s.label }));
   let view = $state<View>('flat');
   let selectedCape = $state<CapeInfo | null>(null);
 
@@ -82,14 +84,7 @@
     </div>
 
     <div class="toolbar-end">
-      <label class="sort">
-        <span class="muted">Trier par</span>
-        <select class="select" bind:value={sort}>
-          {#each SORTS as option}
-            <option value={option.id}>{option.label}</option>
-          {/each}
-        </select>
-      </label>
+      <Select label="Trier par" inline size="sm" options={SORT_OPTIONS} bind:value={sort} />
 
       <div class="seg" role="group" aria-label="Affichage des capes">
         <button class="btn btn-sm" type="button" aria-pressed={view === 'flat'} onclick={() => setView('flat')}>Texture</button>
@@ -144,18 +139,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s3);
-  }
-
-  .sort {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    font-size: 0.9rem;
-  }
-
-  .sort .select {
-    width: auto;
-    min-height: 32px;
   }
 
   .grid {

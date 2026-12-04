@@ -258,7 +258,7 @@
             <p>Mise à jour à chaque minute, à poser sur ton site, ton forum ou le README de ton serveur.</p>
           </div>
         </div>
-        <img class="card" src="{data.apiBase}{cardPath}" alt="Statut de {data.address}" width="620" height="72" loading="lazy" />
+        <img class="status-card" src="{data.apiBase}{cardPath}" alt="Statut de {data.address}" width="620" height="72" loading="lazy" />
         <div class="embeds">
           <div class="embed">
             <div class="embed-head"><h3>HTML</h3><CopyButton text={embedHtml} /></div>
@@ -387,7 +387,7 @@
     list-style: none;
   }
 
-  .card {
+  .status-card {
     display: block;
     max-width: 100%;
     height: auto;

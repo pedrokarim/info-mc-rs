@@ -348,8 +348,9 @@ pre {
 
 /* Décor de tête des pages intérieures : une scène du jeu à droite, fondue vers la gauche et vers
    le bas, et une lueur dorée. Le texte de l'en-tête de page reste sur la partie unie. L'accueil
-   et la page d'erreur ont leur propre scène (voir +layout.svelte). */
-.backdrop {
+   et la page d'erreur ont leur propre scène (voir +layout.svelte). Nom à part : `.backdrop` est
+   déjà le voile de Modal.svelte, et une règle globale de ce nom s'appliquait aussi à lui. */
+.page-scene {
   position: absolute;
   z-index: -1;
   top: 64px;
@@ -361,7 +362,7 @@ pre {
   background: radial-gradient(60% 70% at 78% 20%, var(--backdrop-glow), transparent 70%);
 }
 
-.backdrop::before {
+.page-scene::before {
   content: '';
   position: absolute;
   inset: 0 0 0 auto;
@@ -376,7 +377,7 @@ pre {
 
 /* Sur un écran étroit, l'en-tête de page occupe toute la largeur : pas de scène sous le texte. */
 @media (max-width: 760px) {
-  .backdrop::before {
+  .page-scene::before {
     display: none;
   }
 }
@@ -743,9 +744,7 @@ pre {
   color: var(--faint);
 }
 
-.input,
-.select,
-select.select {
+.input {
   width: 100%;
   min-height: 40px;
   padding: 0 12px;
@@ -761,14 +760,12 @@ select.select {
   color: var(--faint);
 }
 
-.input:focus,
-.select:focus {
+.input:focus {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-.input-row,
-.select-row {
+.input-row {
   display: flex;
   gap: var(--s2);
   min-width: 0;

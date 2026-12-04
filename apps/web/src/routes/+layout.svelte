@@ -8,7 +8,7 @@
   let { children } = $props();
 
   /** L'accueil et la page d'erreur ont leur scène plein cadre ; l'administration n'en a pas. */
-  const backdrop = $derived(
+  const showScene = $derived(
     page.url.pathname !== '/' && !page.url.pathname.startsWith('/admin') && !page.error,
   );
 
@@ -18,7 +18,7 @@
 </script>
 
 <div class="app-shell">
-  {#if backdrop}<div class="backdrop" aria-hidden="true"></div>{/if}
+  {#if showScene}<div class="page-scene" aria-hidden="true"></div>{/if}
   <AppHeader />
   {@render children()}
   <SiteFooter />

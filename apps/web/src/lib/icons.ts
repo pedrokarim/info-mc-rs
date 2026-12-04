@@ -10,6 +10,7 @@ import check from 'pixelarticons/svg/check.svg?raw';
 import chevronDown from 'pixelarticons/svg/chevron-down.svg?raw';
 import chevronLeft from 'pixelarticons/svg/chevron-left.svg?raw';
 import chevronRight from 'pixelarticons/svg/chevron-right.svg?raw';
+import chevronUp from 'pixelarticons/svg/chevron-up.svg?raw';
 import clock from 'pixelarticons/svg/clock.svg?raw';
 import close from 'pixelarticons/svg/close.svg?raw';
 import code from 'pixelarticons/svg/code.svg?raw';
@@ -75,6 +76,7 @@ export const ICONS = {
   'chevron-down': chevronDown,
   'chevron-left': chevronLeft,
   'chevron-right': chevronRight,
+  'chevron-up': chevronUp,
   clock,
   close,
   code,
